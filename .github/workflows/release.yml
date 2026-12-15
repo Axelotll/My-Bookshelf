@@ -1,0 +1,71 @@
+name: Build & Release (Windows)
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      # A push to main only releases when that version has no release yet,
+      # so ordinary pushes after a release don't rebuild/republish it.
+      - name: Check whether this version is already released
+        id: guard
+        if: github.event_name == 'push' && github.ref_type == 'branch'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="v$(node -p "require('./package.json').version")"
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "Release $VERSION already exists, skipping build."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install dependencies
+        if: steps.guard.outputs.skip != 'true'
+        run: npm install
+
+      - name: Generate app icon
+        if: steps.guard.outputs.skip != 'true'
+        run: node scripts/make-icon.js
+
+      - name: Create version tag (manual or branch run only)
+        if: (github.event_name == 'workflow_dispatch' || github.ref_type == 'branch') && steps.guard.outputs.skip != 'true'
+        shell: bash
+        run: |
+          VERSION="v$(node -p "require('./package.json').version")"
+          echo "Version: $VERSION"
+          if git rev-parse "$VERSION" >/dev/null 2>&1; then
+            echo "Tag $VERSION already exists, skipping."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git tag "$VERSION"
+            git push origin "$VERSION"
+          fi
+
+      - name: Build installer & publish to GitHub Release
+        if: steps.guard.outputs.skip != 'true'
+        run: npx electron-builder --win --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
