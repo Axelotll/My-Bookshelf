@@ -1,0 +1,493 @@
+/* My Bookshelf — renderer */
+const STR = {
+  id: {
+    heroTitle: "Judul buku apa yang lagi kamu incar?",
+    heroSub: "Tulis judul buku atau nama penulisnya, nanti dicarikan lengkap dengan foto sampul dan penjelasan sekilasnya, lalu disimpan jadi panel di rak buku kamu.",
+    placeholder: "mis. Laut Bercerita, atau Tere Liye", search: "Cari", searching: "Mencari…",
+    byTitle: "Berdasarkan judul", byAuthor: "Berdasarkan penulis",
+    add: "+ Masuk wishlist", added: "Sudah di rak ✓", manual: "+ Tambah manual",
+    shelf: "Rak buku", all: "Semua", read: "Sudah dibaca", markRead: "Tandai baca", alreadyRead: "✓ Sudah baca",
+    del: "Hapus", yesDelete: "Ya, hapus", cancel: "Batal", viewInfo: "ⓘ Lihat info",
+    preparing: "Menyiapkan…", notes: "catatan pribadi", empty: "Rakmu masih kosong. Cari buku pertamamu di atas ya.",
+    emptyRead: "Belum ada buku yang ditandai sudah dibaca.",
+    exportBtn: "Export", importBtn: "Import",
+    publisher: "Penerbit", year: "Tahun", pages: "Halaman", language: "Bahasa", isbn: "ISBN",
+    summary: "Penjelasan sekilas", source: "Sumber", noSummary: "Penjelasan sekilas belum tersedia untuk buku ini.",
+    personalNotes: "Catatan pribadi", addNote: "Tambah catatan", saveNote: "Simpan catatan",
+    notePlaceholder: "Tulis kutipan atau bagian yang kata-katanya bagus…",
+    page: "Halaman", line: "Baris", edit: "Ubah", save: "Simpan",
+    uploadCover: "Upload cover", replaceCover: "Ganti cover",
+    manualTitle: "Tambah buku manual", title: "Judul", author: "Penulis",
+    noResults: "Tidak ketemu. Coba kata lain, atau tambah manual.",
+    exported: "Backup berhasil diexport.", importDone: (a, s) => `Import selesai: ${a} buku ditambahkan, ${s} dilewati (sudah ada, tidak diubah).`,
+    importFail: "File import tidak bisa dibaca.", searchFail: "Pencarian gagal. Cek koneksi internetmu ya.",
+    confirmDeleteBook: "Hapus buku ini dari rak?"
+  },
+  en: {
+    heroTitle: "What book are you hunting for?",
+    heroSub: "Type a book title or an author's name and we'll find it with its cover and a short summary, then save it as a panel on your bookshelf.",
+    placeholder: "e.g. The Great Gatsby, or Tere Liye", search: "Search", searching: "Searching…",
+    byTitle: "By title", byAuthor: "By author",
+    add: "+ Add to wishlist", added: "On your shelf ✓", manual: "+ Add manually",
+    shelf: "Bookshelf", all: "All", read: "Already read", markRead: "Mark read", alreadyRead: "✓ Already read",
+    del: "Delete", yesDelete: "Yes, remove", cancel: "Cancel", viewInfo: "ⓘ View info",
+    preparing: "Preparing…", notes: "personal notes", empty: "Your shelf is still empty. Search for your first book above.",
+    emptyRead: "No books marked as already read yet.",
+    exportBtn: "Export", importBtn: "Import",
+    publisher: "Publisher", year: "Year", pages: "Pages", language: "Language", isbn: "ISBN",
+    summary: "At a glance", source: "Source", noSummary: "No summary available for this book yet.",
+    personalNotes: "Personal notes", addNote: "Add note", saveNote: "Save note",
+    notePlaceholder: "Save a quote or a passage you loved…",
+    page: "Page", line: "Line", edit: "Edit", save: "Save",
+    uploadCover: "Upload cover", replaceCover: "Replace cover",
+    manualTitle: "Add a book manually", title: "Title", author: "Author",
+    noResults: "Nothing found. Try other words, or add it manually.",
+    exported: "Backup exported.", importDone: (a, s) => `Import done: ${a} books added, ${s} skipped (already there, untouched).`,
+    importFail: "That import file could not be read.", searchFail: "Search failed. Check your internet connection.",
+    confirmDeleteBook: "Remove this book from your shelf?"
+  }
+};
+
+let state = { books: [], lang: "id", theme: "dark" };
+let filter = "all";
+let confirmDeleteId = null;
+let coverTargetId = null;
+const $ = (id) => document.getElementById(id);
+const t = () => STR[state.lang];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+async function persist() {
+  try { await window.bookshelf.saveData(state); } catch (e) { /* abaikan */ }
+}
+function notice(msg) {
+  const n = $("notice");
+  n.textContent = msg;
+  n.classList.remove("hidden");
+  setTimeout(() => n.classList.add("hidden"), 6000);
+}
+
+/* ---------- tema & bahasa ---------- */
+function applyPrefs() {
+  document.documentElement.dataset.theme = state.theme;
+  document.documentElement.lang = state.lang;
+  $("themeSwitch").classList.toggle("right", state.theme === "dark");
+  $("langSwitch").classList.toggle("right", state.lang === "en");
+  const s = t();
+  $("heroTitle").textContent = s.heroTitle;
+  $("heroSub").textContent = s.heroSub;
+  $("searchInput").placeholder = s.placeholder;
+  $("searchBtn").textContent = "🔍 " + s.search;
+  $("byTitleHead").textContent = s.byTitle;
+  $("byAuthorHead").textContent = s.byAuthor;
+  $("manualBtn").textContent = s.manual;
+  $("shelfTitle").textContent = s.shelf;
+  $("exportBtn").textContent = "⬇ " + s.exportBtn;
+  $("importBtn").textContent = "⬆ " + s.importBtn;
+  renderShelf();
+  showQuote(currentQuote(), false);
+}
+$("themeSwitch").addEventListener("click", () => {
+  state.theme = state.theme === "dark" ? "light" : "dark";
+  persist(); applyPrefs();
+});
+$("langSwitch").addEventListener("click", () => {
+  state.lang = state.lang === "id" ? "en" : "id";
+  persist(); applyPrefs();
+});
+
+/* ---------- kutipan ---------- */
+const QUOTE_MS = 5 * 60 * 1000;
+function currentQuote() {
+  const list = window.QUOTES[state.lang];
+  const idx = Math.floor(Date.now() / QUOTE_MS) % list.length;
+  return list[idx];
+}
+let shownQuote = null;
+function showQuote(q, animate) {
+  const box = $("quoteBox");
+  const render = () => {
+    shownQuote = q;
+    $("quoteText").textContent = q.text;
+    $("quoteAttr").innerHTML = `— ${esc(q.author)}, <i>${esc(q.book)}</i> ⓘ`;
+    box.classList.remove("fading");
+  };
+  if (!animate || !shownQuote) { render(); return; }
+  box.classList.add("fading");
+  setTimeout(render, 460);
+}
+setInterval(() => {
+  const q = currentQuote();
+  if (!shownQuote || q.text !== shownQuote.text) showQuote(q, true);
+}, 15000);
+$("quoteAttr").addEventListener("click", async () => {
+  if (!shownQuote) return;
+  const results = await searchOpenLibrary("title", shownQuote.book).catch(() => []);
+  const match = results.find((r) => (r.author || "").toLowerCase().includes(shownQuote.author.split(" ").pop().toLowerCase())) || results[0];
+  if (match) openInfo(match, false);
+  else notice(t().noResults);
+});
+
+/* ---------- pencarian ---------- */
+function withTimeout(promise, ms) {
+  return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
+}
+async function searchOpenLibrary(kind, query) {
+  const param = kind === "title" ? "title" : "author";
+  const url = `https://openlibrary.org/search.json?${param}=${encodeURIComponent(query)}&limit=12&fields=key,title,author_name,first_publish_year,number_of_pages_median,publisher,language,isbn,cover_i,subject`;
+  const res = await withTimeout(fetch(url), 12000);
+  const data = await res.json();
+  return (data.docs || []).map((d) => ({
+    key: d.key || "",
+    title: d.title || "",
+    author: (d.author_name || []).join(", "),
+    year: d.first_publish_year || null,
+    pages: d.number_of_pages_median || null,
+    publisher: (d.publisher || [])[0] || "",
+    language: (d.language || [])[0] || "",
+    isbn: (d.isbn || [])[0] || "",
+    cover: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : "",
+    subjects: (d.subject || []).slice(0, 6)
+  }));
+}
+async function coverFallback(book, siblings) {
+  if (book.cover) return book.cover;
+  // edisi lain buku yang sama
+  const sib = (siblings || []).find((s) => s !== book && s.cover &&
+    s.title.toLowerCase() === book.title.toLowerCase());
+  if (sib) return sib.cover;
+  if (book.isbn) {
+    try {
+      const res = await withTimeout(fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(book.isbn)}`), 6000);
+      const data = await res.json();
+      const img = data.items?.[0]?.volumeInfo?.imageLinks?.thumbnail;
+      if (img) return img.replace("http://", "https://");
+    } catch (e) { /* lanjut placeholder */ }
+    return `https://covers.openlibrary.org/b/isbn/${book.isbn}-M.jpg?default=false`;
+  }
+  return "";
+}
+async function enrichCovers(list) {
+  await Promise.all(list.map(async (b) => { b.cover = await coverFallback(b, list); }));
+  return list;
+}
+function coverHtml(book, cls) {
+  if (book.cover) return `<img class="${cls || ""}" src="${esc(book.cover)}" alt="" onerror="this.outerHTML=window.__ph()">`;
+  return window.__ph(cls);
+}
+window.__ph = (cls) => `<div class="cover-ph ${cls || ""}"><span>📖</span><small>×_×</small></div>`;
+
+let lastResults = { byTitle: [], byAuthor: [] };
+$("searchForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const q = $("searchInput").value.trim();
+  if (!q) return;
+  $("searchBtn").textContent = t().searching;
+  try {
+    const [byTitle, byAuthor] = await Promise.all([
+      searchOpenLibrary("title", q), searchOpenLibrary("author", q)
+    ]);
+    lastResults = { byTitle: await enrichCovers(byTitle), byAuthor: await enrichCovers(byAuthor) };
+    renderResults();
+  } catch (err) {
+    notice(t().searchFail);
+  } finally {
+    $("searchBtn").textContent = "🔍 " + t().search;
+  }
+});
+function isOnShelf(book) {
+  return state.books.some((b) => sameBook(b, book));
+}
+function normIsbn(s) { return String(s || "").replace(/[^0-9Xx]/g, "").toUpperCase(); }
+function sameBook(a, b) {
+  if (a.key && b.key && a.key === b.key) return true;
+  const ia = normIsbn(a.isbn), ib = normIsbn(b.isbn);
+  if (ia && ib && (ia === ib || ia.endsWith(ib.slice(-10)) || ib.endsWith(ia.slice(-10)))) return true;
+  return a.title.trim().toLowerCase() === b.title.trim().toLowerCase() &&
+    (a.author || "").trim().toLowerCase() === (b.author || "").trim().toLowerCase();
+}
+function resultCard(book, idx, col) {
+  const meta = [book.year, book.pages ? book.pages + (state.lang === "id" ? " hlm" : " pp.") : "", book.publisher].filter(Boolean).join(" · ");
+  const onShelf = isOnShelf(book);
+  return `<div class="result-card" data-col="${col}" data-idx="${idx}" role="button" tabindex="0">
+    ${coverHtml(book)}
+    <div class="result-meta"><b>${esc(book.title)}</b><span>${esc(book.author)}</span><span>${esc(meta)}</span>
+    <button class="primary add-btn" data-add="${col}:${idx}" ${onShelf ? "disabled" : ""}>${onShelf ? t().added : t().add}</button></div>
+  </div>`;
+}
+function renderResults() {
+  $("searchResults").classList.remove("hidden");
+  $("byTitle").innerHTML = lastResults.byTitle.length
+    ? lastResults.byTitle.map((b, i) => resultCard(b, i, "byTitle")).join("")
+    : `<p class="muted">${t().noResults}</p>`;
+  $("byAuthor").innerHTML = lastResults.byAuthor.length
+    ? lastResults.byAuthor.map((b, i) => resultCard(b, i, "byAuthor")).join("")
+    : `<p class="muted">${t().noResults}</p>`;
+  document.querySelectorAll(".result-card").forEach((el) => {
+    el.addEventListener("click", (ev) => {
+      const book = lastResults[el.dataset.col][Number(el.dataset.idx)];
+      if (ev.target.closest("[data-add]")) { addBook(book); return; }
+      openInfo(book, false);
+    });
+  });
+}
+
+/* ---------- rak ---------- */
+async function addBook(found) {
+  if (isOnShelf(found)) return;
+  const book = {
+    id: uid(), key: found.key || "", title: found.title, author: found.author || "",
+    year: found.year || null, pages: found.pages || null, publisher: found.publisher || "",
+    language: found.language || "", isbn: found.isbn || "", cover: found.cover || "",
+    coverUploaded: false, summary: "", summarySource: "", subjects: found.subjects || [],
+    read: false, addedAt: new Date().toISOString(), note: "", notes: [], preparing: true
+  };
+  state.books.unshift(book);
+  await persist();
+  renderShelf(); renderResults();
+  prepareBook(book); // latar belakang, tidak menahan UI
+}
+async function prepareBook(book) {
+  try {
+    if (!book.cover) book.cover = await coverFallback(book, []);
+    if (!book.summary && book.key) {
+      const res = await withTimeout(fetch(`https://openlibrary.org${book.key}.json`), 10000);
+      const data = await res.json();
+      const desc = typeof data.description === "string" ? data.description : data.description?.value;
+      if (desc) { book.summary = desc; book.summarySource = "Open Library"; }
+    }
+    if (!book.summary && book.subjects?.length) {
+      book.summary = (state.lang === "id" ? "Buku ini membahas: " : "This book covers: ") + book.subjects.join(", ") + ".";
+      book.summarySource = "Open Library";
+    }
+  } catch (e) { /* tetap tersimpan, bisa dicoba lagi dari info */ }
+  book.preparing = false;
+  await persist();
+  renderShelf();
+}
+function renderShelf() {
+  const s = t();
+  const readCount = state.books.filter((b) => b.read).length;
+  $("tabAll").textContent = `${s.all} · ${state.books.length}`;
+  $("tabRead").textContent = `${s.read} · ${readCount}`;
+  $("tabAll").classList.toggle("active", filter === "all");
+  $("tabRead").classList.toggle("active", filter === "read");
+  const list = filter === "read" ? state.books.filter((b) => b.read) : state.books;
+  $("emptyShelf").textContent = filter === "read" ? s.emptyRead : s.empty;
+  $("emptyShelf").classList.toggle("hidden", list.length > 0);
+  $("shelfGrid").innerHTML = list.map((b) => {
+    const meta = [b.year, b.pages ? b.pages + (state.lang === "id" ? " hlm" : " pp.") : "", b.publisher].filter(Boolean).join(" · ");
+    const confirming = confirmDeleteId === b.id;
+    return `<article class="card" data-id="${b.id}">
+      <div class="cover-wrap">${coverHtml(b, "cover")}
+        ${b.preparing ? `<span class="prep-pill">${s.preparing}</span>` : ""}
+        <span class="info-pill">${s.viewInfo}</span></div>
+      <div class="card-body"><b>${esc(b.title)}</b><span>${esc(b.author)}</span><span>${esc(meta)}</span>
+        ${b.notes?.length ? `<span>❝ ${b.notes.length} ${s.notes}</span>` : ""}
+        ${b.read ? `<span class="read-badge">${s.read}</span>` : ""}
+        ${!b.cover ? `<div class="row-btns"><button class="small-btn" data-upload="${b.id}">⬆ ${s.uploadCover}</button></div>` : ""}
+        ${confirming
+          ? `<div class="confirm-row"><button class="yes" data-del-yes="${b.id}">${s.yesDelete}</button><button data-del-no="1">${s.cancel}</button></div>`
+          : `<div class="card-actions"><button class="${b.read ? "done" : ""}" data-toggle-read="${b.id}">${b.read ? s.alreadyRead : "📖 " + s.markRead}</button><button class="del" data-del="${b.id}" aria-label="${s.del}">🗑</button></div>`}
+      </div></article>`;
+  }).join("");
+  document.querySelectorAll(".card").forEach((el) => {
+    el.addEventListener("click", (ev) => {
+      const id = el.dataset.id;
+      const book = state.books.find((b) => b.id === id);
+      if (ev.target.closest("[data-toggle-read]")) { book.read = !book.read; persist(); renderShelf(); return; }
+      if (ev.target.closest("[data-del]")) { confirmDeleteId = id; renderShelf(); return; }
+      if (ev.target.closest("[data-del-yes]")) {
+        state.books = state.books.filter((b) => b.id !== id);
+        confirmDeleteId = null; persist(); renderShelf(); return;
+      }
+      if (ev.target.closest("[data-del-no]")) { confirmDeleteId = null; renderShelf(); return; }
+      if (ev.target.closest("[data-upload]")) { coverTargetId = id; $("coverFile").click(); return; }
+      openInfo(book, true);
+    });
+  });
+}
+$("tabAll").addEventListener("click", () => { filter = "all"; renderShelf(); });
+$("tabRead").addEventListener("click", () => { filter = "read"; renderShelf(); });
+
+$("coverFile").addEventListener("change", () => {
+  const file = $("coverFile").files[0];
+  if (!file || !coverTargetId) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = async () => {
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(1, 480 / img.width);
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      const book = state.books.find((b) => b.id === coverTargetId);
+      if (book) {
+        book.cover = canvas.toDataURL("image/jpeg", 0.85);
+        book.coverUploaded = true;
+        await persist(); renderShelf();
+        if (!$("modalBackdrop").classList.contains("hidden")) openInfo(book, true);
+      }
+      $("coverFile").value = "";
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+/* ---------- info buku ---------- */
+function openModal(html) {
+  $("modalBody").innerHTML = html;
+  $("modalBackdrop").classList.remove("hidden");
+}
+function closeModal() { $("modalBackdrop").classList.add("hidden"); }
+$("modalClose").addEventListener("click", closeModal);
+$("modalBackdrop").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeModal(); });
+
+function openInfo(book, onShelf) {
+  const s = t();
+  const details = [
+    [s.publisher, book.publisher], [s.year, book.year], [s.pages, book.pages],
+    [s.language, book.language], [s.isbn, book.isbn]
+  ].filter(([, v]) => v);
+  openModal(`
+    <div class="info-head">${coverHtml(book)}
+      <div><h2 style="margin:4px 0">${esc(book.title)}</h2>
+      <p class="muted" style="margin:2px 0">${esc(book.author)}</p>
+      ${onShelf && book.read ? `<span class="read-badge">${s.read}</span>` : ""}
+      <div class="row-btns">
+        ${onShelf
+          ? `<button class="small-btn" id="infoToggleRead">${book.read ? s.alreadyRead : "📖 " + s.markRead}</button>
+             <button class="small-btn" id="infoUpload">⬆ ${book.cover ? s.replaceCover : s.uploadCover}</button>`
+          : `<button class="primary" id="infoAdd" ${isOnShelf(book) ? "disabled" : ""}>${isOnShelf(book) ? s.added : s.add}</button>`}
+      </div></div>
+    </div>
+    <h3>${s.summary}</h3>
+    <p>${book.preparing ? s.preparing : esc(book.summary || s.noSummary)}</p>
+    ${book.summarySource ? `<p class="muted">${s.source}: ${esc(book.summarySource)}</p>` : ""}
+    <div class="detail-grid">${details.map(([k, v]) => `<div><small>${k}</small>${esc(v)}</div>`).join("")}</div>
+    ${onShelf ? notesHtml(book) : ""}
+  `);
+  if (onShelf) {
+    $("infoToggleRead").addEventListener("click", () => { book.read = !book.read; persist(); renderShelf(); openInfo(book, true); });
+    $("infoUpload").addEventListener("click", () => { coverTargetId = book.id; $("coverFile").click(); });
+    wireNotes(book);
+  } else {
+    const btn = $("infoAdd");
+    if (btn) btn.addEventListener("click", async () => { await addBook(book); closeModal(); });
+    if (!book.summary && book.key) {
+      prepareBook(Object.assign(book, { preparing: true })).then(() => {
+        if (!$("modalBackdrop").classList.contains("hidden")) openInfo(book, false);
+      });
+    }
+  }
+}
+function notesHtml(book) {
+  const s = t();
+  const notes = (book.notes || []).map((n) => `
+    <div class="note" data-note="${n.id}">
+      <div>${esc(n.text)}</div>
+      <div class="chips">
+        ${n.page ? `<span class="chip">${s.page}: ${esc(n.page)}</span>` : ""}
+        ${n.line ? `<span class="chip">${s.line}: ${esc(n.line)}</span>` : ""}
+        <span class="chip">${new Date(n.createdAt).toLocaleDateString(state.lang === "id" ? "id-ID" : "en-US")}</span>
+      </div>
+      <div class="row-btns">
+        <button class="small-btn" data-note-edit="${n.id}">${s.edit}</button>
+        <button class="small-btn danger" data-note-del="${n.id}">${s.del}</button>
+      </div>
+    </div>`).join("");
+  return `<h3>${s.personalNotes}</h3>${notes}
+    <textarea id="noteText" rows="3" placeholder="${s.notePlaceholder}"></textarea>
+    <div class="field-row">
+      <div><label>${s.page}</label><input class="field" id="notePage" type="text"></div>
+      <div><label>${s.line}</label><input class="field" id="noteLine" type="text"></div>
+    </div>
+    <div class="row-btns"><button class="primary" id="noteSave">${s.saveNote}</button></div>`;
+}
+function wireNotes(book) {
+  $("noteSave").addEventListener("click", async () => {
+    const text = $("noteText").value.trim();
+    if (!text) return;
+    book.notes = book.notes || [];
+    book.notes.push({ id: uid(), text, page: $("notePage").value.trim(), line: $("noteLine").value.trim(), createdAt: new Date().toISOString() });
+    await persist(); renderShelf(); openInfo(book, true);
+  });
+  document.querySelectorAll("[data-note-del]").forEach((btn) => btn.addEventListener("click", async () => {
+    book.notes = book.notes.filter((n) => n.id !== btn.dataset.noteDel);
+    await persist(); renderShelf(); openInfo(book, true);
+  }));
+  document.querySelectorAll("[data-note-edit]").forEach((btn) => btn.addEventListener("click", () => {
+    const n = book.notes.find((x) => x.id === btn.dataset.noteEdit);
+    $("noteText").value = n.text; $("notePage").value = n.page || ""; $("noteLine").value = n.line || "";
+    $("noteSave").textContent = t().save;
+    $("noteSave").onclick = async () => {
+      n.text = $("noteText").value.trim(); n.page = $("notePage").value.trim(); n.line = $("noteLine").value.trim();
+      await persist(); renderShelf(); openInfo(book, true);
+    };
+  }));
+}
+
+/* ---------- tambah manual ---------- */
+$("manualBtn").addEventListener("click", () => {
+  const s = t();
+  openModal(`<h2>${s.manualTitle}</h2>
+    <div class="field-row" style="grid-template-columns:1fr">
+      <div><label>${s.title}</label><input class="field" id="mTitle" type="text"></div>
+      <div><label>${s.author}</label><input class="field" id="mAuthor" type="text"></div>
+    </div>
+    <div class="row-btns"><button class="primary" id="mSave">${s.add}</button>
+    <button class="small-btn" id="mCancel">${s.cancel}</button></div>`);
+  $("mCancel").addEventListener("click", closeModal);
+  $("mSave").addEventListener("click", async () => {
+    const title = $("mTitle").value.trim();
+    if (!title) return;
+    await addBook({ title, author: $("mAuthor").value.trim() });
+    closeModal();
+  });
+});
+
+/* ---------- export / import ---------- */
+$("exportBtn").addEventListener("click", async () => {
+  const payload = {
+    app: "my-bookshelf", version: 1, exportedAt: new Date().toISOString(),
+    lang: state.lang, theme: state.theme,
+    books: state.books.map(({ preparing, ...b }) => b)
+  };
+  const res = await window.bookshelf.exportFile(JSON.stringify(payload, null, 2));
+  if (res.saved) notice(t().exported);
+});
+$("importBtn").addEventListener("click", async () => {
+  const res = await window.bookshelf.importFile();
+  if (!res.opened) return;
+  try {
+    const data = JSON.parse(res.text);
+    const incoming = Array.isArray(data.books) ? data.books : [];
+    let added = 0, skipped = 0;
+    for (const b of incoming) {
+      if (!b.title || state.books.some((x) => sameBook(x, b))) { skipped++; continue; }
+      state.books.push({ ...b, id: b.id || uid(), notes: b.notes || [], preparing: false });
+      added++;
+    }
+    // bahasa/tema dari file hanya dipakai kalau rak masih kosong sebelumnya
+    if (state.books.length === added) {
+      if (data.lang) state.lang = data.lang;
+      if (data.theme) state.theme = data.theme;
+    }
+    await persist(); applyPrefs();
+    notice(t().importDone(added, skipped));
+  } catch (e) {
+    notice(t().importFail);
+  }
+});
+
+/* ---------- mulai ---------- */
+(async () => {
+  const saved = await window.bookshelf.loadData().catch(() => null);
+  if (saved && Array.isArray(saved.books)) {
+    state = { books: saved.books, lang: saved.lang || "id", theme: saved.theme || "dark" };
+    state.books.forEach((b) => { b.preparing = false; });
+  }
+  applyPrefs();
+})();

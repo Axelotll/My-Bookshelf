@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Bookshelf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">📚 My Bookshelf</div>
+  <div class="switches">
+    <button id="langSwitch" class="slide-switch" role="switch" aria-label="Language">
+      <span class="knob"></span><span class="opt left">ID</span><span class="opt right">EN</span>
+    </button>
+    <button id="themeSwitch" class="slide-switch" role="switch" aria-label="Theme">
+      <span class="knob"></span><span class="opt left">☀️</span><span class="opt right">🌙</span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1 id="heroTitle"></h1>
+    <p id="heroSub" class="muted"></p>
+    <form id="searchForm" class="searchbar">
+      <input id="searchInput" type="text" autocomplete="off">
+      <button type="submit" id="searchBtn" class="primary"></button>
+    </form>
+    <div id="quoteBox" class="quote-box">
+      <div class="quote-mark">“</div>
+      <p id="quoteText"></p>
+      <button id="quoteAttr" class="quote-attr" type="button"></button>
+    </div>
+    <div id="searchResults" class="results hidden">
+      <div class="result-col">
+        <h3 id="byTitleHead"></h3>
+        <div id="byTitle" class="result-list"></div>
+      </div>
+      <div class="result-col">
+        <h3 id="byAuthorHead"></h3>
+        <div id="byAuthor" class="result-list"></div>
+      </div>
+    </div>
+    <button id="manualBtn" class="ghost"></button>
+  </section>
+
+  <section class="shelf">
+    <div class="shelf-head">
+      <h2 id="shelfTitle"></h2>
+      <div class="shelf-actions">
+        <div class="tabs">
+          <button id="tabAll" class="tab active"></button>
+          <button id="tabRead" class="tab"></button>
+        </div>
+        <button id="exportBtn" class="ghost"></button>
+        <button id="importBtn" class="ghost"></button>
+      </div>
+    </div>
+    <p id="notice" class="notice hidden"></p>
+    <div id="shelfGrid" class="grid"></div>
+    <p id="emptyShelf" class="muted empty hidden"></p>
+  </section>
+</main>
+
+<div id="modalBackdrop" class="backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true">
+    <button id="modalClose" class="modal-close" aria-label="Close">✕</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<input type="file" id="coverFile" accept="image/*" class="hidden">
+<script src="quotes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
