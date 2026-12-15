@@ -7,7 +7,7 @@ const STR = {
     byTitle: "Berdasarkan judul", byAuthor: "Berdasarkan penulis",
     add: "+ Masuk wishlist", added: "Sudah di rak ✓", manual: "+ Tambah manual",
     shelf: "Rak buku", all: "Semua", read: "Sudah dibaca", markRead: "Tandai baca", alreadyRead: "✓ Sudah baca",
-    del: "Hapus", yesDelete: "Ya, hapus", cancel: "Batal", viewInfo: "ⓘ Lihat info",
+    del: "Hapus", yesDelete: "Ya, hapus", cancel: "Batal", viewInfo: "Lihat info",
     preparing: "Menyiapkan…", notes: "catatan pribadi", empty: "Rakmu masih kosong. Cari buku pertamamu di atas ya.",
     emptyRead: "Belum ada buku yang ditandai sudah dibaca.",
     exportBtn: "Export", importBtn: "Import",
@@ -30,7 +30,7 @@ const STR = {
     byTitle: "By title", byAuthor: "By author",
     add: "+ Add to wishlist", added: "On your shelf ✓", manual: "+ Add manually",
     shelf: "Bookshelf", all: "All", read: "Already read", markRead: "Mark read", alreadyRead: "✓ Already read",
-    del: "Delete", yesDelete: "Yes, remove", cancel: "Cancel", viewInfo: "ⓘ View info",
+    del: "Delete", yesDelete: "Yes, remove", cancel: "Cancel", viewInfo: "View info",
     preparing: "Preparing…", notes: "personal notes", empty: "Your shelf is still empty. Search for your first book above.",
     emptyRead: "No books marked as already read yet.",
     exportBtn: "Export", importBtn: "Import",
@@ -46,6 +46,18 @@ const STR = {
     importFail: "That import file could not be read.", searchFail: "Search failed. Check your internet connection.",
     confirmDeleteBook: "Remove this book from your shelf?"
   }
+};
+
+
+/* Ikon monokrom (currentColor) — mengikuti warna teks, tidak pernah berwarna */
+const ICON = {
+  search: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
+  book: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>',
+  bookBig: '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>',
+  upload: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>',
+  download: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg>',
+  info: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.5" fill="currentColor"/></svg>'
 };
 
 let state = { books: [], lang: "id", theme: "dark" };
@@ -77,13 +89,13 @@ function applyPrefs() {
   $("heroTitle").textContent = s.heroTitle;
   $("heroSub").textContent = s.heroSub;
   $("searchInput").placeholder = s.placeholder;
-  $("searchBtn").textContent = "🔍 " + s.search;
+  $("searchBtn").innerHTML = ICON.search + "<span>" + s.search + "</span>";
   $("byTitleHead").textContent = s.byTitle;
   $("byAuthorHead").textContent = s.byAuthor;
   $("manualBtn").textContent = s.manual;
   $("shelfTitle").textContent = s.shelf;
-  $("exportBtn").textContent = "⬇ " + s.exportBtn;
-  $("importBtn").textContent = "⬆ " + s.importBtn;
+  $("exportBtn").innerHTML = ICON.download + "<span>" + s.exportBtn + "</span>";
+  $("importBtn").innerHTML = ICON.upload + "<span>" + s.importBtn + "</span>";
   renderShelf();
   showQuote(currentQuote(), false);
 }
@@ -109,7 +121,7 @@ function showQuote(q, animate) {
   const render = () => {
     shownQuote = q;
     $("quoteText").textContent = q.text;
-    $("quoteAttr").innerHTML = `— ${esc(q.author)}, <i>${esc(q.book)}</i> ⓘ`;
+    $("quoteAttr").innerHTML = `— ${esc(q.author)}, <i>${esc(q.book)}</i> ${ICON.info}`;
     box.classList.remove("fading");
   };
   if (!animate || !shownQuote) { render(); return; }
@@ -175,14 +187,14 @@ function coverHtml(book, cls) {
   if (book.cover) return `<img class="${cls || ""}" src="${esc(book.cover)}" alt="" onerror="this.outerHTML=window.__ph()">`;
   return window.__ph(cls);
 }
-window.__ph = (cls) => `<div class="cover-ph ${cls || ""}"><span>📖</span><small>×_×</small></div>`;
+window.__ph = (cls) => `<div class="cover-ph ${cls || ""}">${ICON.bookBig}<small>×_×</small></div>`;
 
 let lastResults = { byTitle: [], byAuthor: [] };
 $("searchForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const q = $("searchInput").value.trim();
   if (!q) return;
-  $("searchBtn").textContent = t().searching;
+  $("searchBtn").innerHTML = ICON.search + "<span>" + t().searching + "</span>";
   try {
     const [byTitle, byAuthor] = await Promise.all([
       searchOpenLibrary("title", q), searchOpenLibrary("author", q)
@@ -192,7 +204,7 @@ $("searchForm").addEventListener("submit", async (e) => {
   } catch (err) {
     notice(t().searchFail);
   } finally {
-    $("searchBtn").textContent = "🔍 " + t().search;
+    $("searchBtn").innerHTML = ICON.search + "<span>" + t().search + "</span>";
   }
 });
 function isOnShelf(book) {
@@ -281,14 +293,14 @@ function renderShelf() {
     return `<article class="card" data-id="${b.id}">
       <div class="cover-wrap">${coverHtml(b, "cover")}
         ${b.preparing ? `<span class="prep-pill">${s.preparing}</span>` : ""}
-        <span class="info-pill">${s.viewInfo}</span></div>
+        <span class="info-pill">${ICON.info}<span>${s.viewInfo}</span></span></div>
       <div class="card-body"><b>${esc(b.title)}</b><span>${esc(b.author)}</span><span>${esc(meta)}</span>
         ${b.notes?.length ? `<span>❝ ${b.notes.length} ${s.notes}</span>` : ""}
         ${b.read ? `<span class="read-badge">${s.read}</span>` : ""}
-        ${!b.cover ? `<div class="row-btns"><button class="small-btn" data-upload="${b.id}">⬆ ${s.uploadCover}</button></div>` : ""}
+        ${!b.cover ? `<div class="row-btns"><button class="small-btn" data-upload="${b.id}">${ICON.upload}<span>${s.uploadCover}</span></button></div>` : ""}
         ${confirming
           ? `<div class="confirm-row"><button class="yes" data-del-yes="${b.id}">${s.yesDelete}</button><button data-del-no="1">${s.cancel}</button></div>`
-          : `<div class="card-actions"><button class="${b.read ? "done" : ""}" data-toggle-read="${b.id}">${b.read ? s.alreadyRead : "📖 " + s.markRead}</button><button class="del" data-del="${b.id}" aria-label="${s.del}">🗑</button></div>`}
+          : `<div class="card-actions"><button class="${b.read ? "done" : ""}" data-toggle-read="${b.id}">${b.read ? s.alreadyRead : ICON.book + "<span>" + s.markRead + "</span>"}</button><button class="del" data-del="${b.id}" aria-label="${s.del}">${ICON.trash}</button></div>`}
       </div></article>`;
   }).join("");
   document.querySelectorAll(".card").forEach((el) => {
@@ -358,8 +370,8 @@ function openInfo(book, onShelf) {
       ${onShelf && book.read ? `<span class="read-badge">${s.read}</span>` : ""}
       <div class="row-btns">
         ${onShelf
-          ? `<button class="small-btn" id="infoToggleRead">${book.read ? s.alreadyRead : "📖 " + s.markRead}</button>
-             <button class="small-btn" id="infoUpload">⬆ ${book.cover ? s.replaceCover : s.uploadCover}</button>`
+          ? `<button class="small-btn" id="infoToggleRead">${book.read ? s.alreadyRead : ICON.book + "<span>" + s.markRead + "</span>"}</button>
+             <button class="small-btn" id="infoUpload">${ICON.upload}<span>${book.cover ? s.replaceCover : s.uploadCover}</span></button>`
           : `<button class="primary" id="infoAdd" ${isOnShelf(book) ? "disabled" : ""}>${isOnShelf(book) ? s.added : s.add}</button>`}
       </div></div>
     </div>
