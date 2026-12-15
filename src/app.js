@@ -1,5 +1,5 @@
 /* My Bookshelf — renderer */
-const APP_VERSION = "1.0.6";
+const APP_VERSION = "1.0.7";
 const STR = {
   id: {
     heroTitle: "Judul buku apa yang lagi kamu incar?",
@@ -167,12 +167,31 @@ setInterval(() => {
   const q = currentQuote();
   if (!shownQuote || q.text !== shownQuote.text) showQuote(q, true);
 }, 15000);
+let quoteLoading = false;
 $("quoteAttr").addEventListener("click", async () => {
-  if (!shownQuote) return;
-  const results = await searchOpenLibrary("title", shownQuote.book).catch(() => []);
-  const match = results.find((r) => (r.author || "").toLowerCase().includes(shownQuote.author.split(" ").pop().toLowerCase())) || results[0];
-  if (match) openInfo(match, false);
-  else notice(t().noResults);
+  if (!shownQuote || quoteLoading) return;
+  quoteLoading = true;
+  const q = shownQuote;
+  const attr = $("quoteAttr");
+  attr.classList.add("loading");
+  attr.setAttribute("aria-busy", "true");
+  attr.disabled = true;
+  const spinner = document.createElement("span");
+  spinner.className = "quote-spinner";
+  spinner.setAttribute("aria-hidden", "true");
+  attr.appendChild(spinner);
+  try {
+    const results = await searchOpenLibrary("title", q.book).catch(() => []);
+    const match = results.find((r) => (r.author || "").toLowerCase().includes(q.author.split(" ").pop().toLowerCase())) || results[0];
+    if (match) openInfo(match, false);
+    else notice(t().noResults);
+  } finally {
+    quoteLoading = false;
+    attr.classList.remove("loading");
+    attr.removeAttribute("aria-busy");
+    attr.disabled = false;
+    spinner.remove();
+  }
 });
 
 /* ---------- pencarian ---------- */
@@ -325,42 +344,54 @@ function cleanSummary(raw) {
   return text;
 }
 async function fetchJson(url, ms) {
-  const res = await withTimeout(fetch(url), ms || 10000);
-  if (!res.ok) throw new Error("http " + res.status);
-  return res.json();
+  return withTimeout((async () => {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("http " + res.status);
+    return res.json();
+  })(), ms || 8000);
 }
 function olDesc(data) {
   if (!data) return "";
   const d = typeof data.description === "string" ? data.description : data.description?.value;
   return cleanSummary(d);
 }
+function firstTruthy(promises) {
+  return new Promise((resolve) => {
+    let pending = promises.length;
+    if (!pending) return resolve(null);
+    for (const pr of promises) {
+      Promise.resolve(pr).then((v) => {
+        if (v) resolve(v);
+        else if (--pending === 0) resolve(null);
+      }).catch(() => { if (--pending === 0) resolve(null); });
+    }
+  });
+}
 async function summaryFromOpenLibrary(book) {
-  // 1) deskripsi work
-  if (book.key) {
-    try {
-      const text = olDesc(await fetchJson(`https://openlibrary.org${book.key}.json`));
-      if (text) return { text, source: "Open Library" };
-    } catch (e) { /* lanjut */ }
-  }
-  // 2) deskripsi edisi: edition_key hasil pencarian, atau lewat ISBN
+  const hadKey = !!book.key;
+  const tasks = [];
+  // deskripsi work + edisi dicari paralel (dulu sekuensial, bisa >60 dtk)
+  if (book.key) tasks.push(fetchJson(`https://openlibrary.org${book.key}.json`).then(olDesc).catch(() => ""));
   const editionUrls = [];
   if (book.editionKey) editionUrls.push(`https://openlibrary.org/books/${book.editionKey}.json`);
   if (book.isbn) editionUrls.push(`https://openlibrary.org/isbn/${encodeURIComponent(normIsbn(book.isbn))}.json`);
   for (const url of editionUrls) {
-    try {
-      const data = await fetchJson(url);
+    tasks.push(fetchJson(url).then((data) => {
       if (!book.key && data.works?.[0]?.key) book.key = data.works[0].key;
-      const text = olDesc(data);
-      if (text) return { text, source: "Open Library" };
-    } catch (e) { /* lanjut */ }
+      return olDesc(data);
+    }).catch(() => ""));
   }
-  // work baru ketemu dari edisi di atas: coba deskripsinya
-  if (book.key) {
+  const firstText = await firstTruthy(tasks);
+  if (firstText) return { text: firstText, source: "Open Library" };
+  // work baru ketemu dari edisi di atas: coba deskripsinya (sekali saja)
+  if (book.key && !hadKey) {
     try {
       const text = olDesc(await fetchJson(`https://openlibrary.org${book.key}.json`));
       if (text) return { text, source: "Open Library" };
     } catch (e) { /* lanjut */ }
-    // 3) edisi-edisi lain dari work yang sama
+  }
+  // edisi-edisi lain dari work yang sama
+  if (book.key) {
     try {
       const data = await fetchJson(`https://openlibrary.org${book.key}/editions.json?limit=10`);
       for (const ed of data.entries || []) {
@@ -430,9 +461,16 @@ async function summaryFromOtherWorks(book) {
   return null;
 }
 async function fetchSummary(book) {
-  return (await summaryFromOpenLibrary(book)) ||
-         (await summaryFromGoogleBooks(book)) ||
-         (await summaryFromOtherWorks(book));
+  // Open Library + Google Books paralel; work lain hanya kalau keduanya kosong.
+  // Batas total 25 dtk: apa pun yang terjadi, "Menyiapkan…" tidak pernah macet.
+  const chain = (async () => {
+    const found = await firstTruthy([
+      summaryFromOpenLibrary(book).catch(() => null),
+      summaryFromGoogleBooks(book).catch(() => null)
+    ]);
+    return found || summaryFromOtherWorks(book).catch(() => null);
+  })();
+  return withTimeout(chain, 25000).catch(() => null);
 }
 function isFallbackSummary(book) {
   return !!book.summaryFallback ||
@@ -444,13 +482,25 @@ const summaryInFlight = new Map();
 const summaryLastTry = new Map();
 async function prepareBook(book, force) {
   const flightKey = book.id || (book.key + "|" + book.title);
-  if (summaryInFlight.has(flightKey)) return summaryInFlight.get(flightKey);
-  if (!force && Date.now() - (summaryLastTry.get(flightKey) || 0) < 20000) return;
+  if (summaryInFlight.has(flightKey)) {
+    // job lama masih jalan: pastikan modal yang sekarang terbuka tetap
+    // ter-update saat job itu selesai (mis. info ditutup lalu dibuka lagi)
+    const job = summaryInFlight.get(flightKey);
+    job.then(() => updateInfoSummary(book)).catch(() => {});
+    return job;
+  }
+  if (!force && Date.now() - (summaryLastTry.get(flightKey) || 0) < 20000) {
+    // Throttle: jangan biarkan modal macet di "Menyiapkan…" — tampilkan
+    // hasil yang ada sekarang (ringkasan / fallback subjek / belum tersedia).
+    book.preparing = false;
+    updateInfoSummary(book);
+    return;
+  }
   summaryLastTry.set(flightKey, Date.now());
   const job = (async () => {
     try {
       const [, found] = await Promise.all([
-        (async () => { if (!book.cover) book.cover = await coverFallback(book, []); })(),
+        (async () => { if (!book.cover) book.cover = await withTimeout(coverFallback(book, []), 8000).catch(() => book.cover || ""); })(),
         needsSummary(book) ? fetchSummary(book) : Promise.resolve(null)
       ]);
       if (found && !book.summaryUserWritten) {
@@ -464,17 +514,26 @@ async function prepareBook(book, force) {
         book.summaryFallback = true;
       }
     } catch (e) { /* tetap tersimpan, dicoba lagi saat info dibuka */ }
-    book.preparing = false;
-    if (book.id && state.books.some((b) => b.id === book.id)) await persist();
-    renderShelf();
-    updateInfoSummary(book);
+    finally {
+      book.preparing = false;
+      try {
+        if (book.id && state.books.some((b) => b.id === book.id)) await persist();
+        renderShelf();
+      } catch (e) { /* UI modal tetap harus ter-update di bawah */ }
+      updateInfoSummary(book);
+    }
   })();
   summaryInFlight.set(flightKey, job);
   try { await job; } finally { summaryInFlight.delete(flightKey); }
 }
+let openInfoBook = null;
 function updateInfoSummary(book) {
   const el = $("infoSummary");
-  if (!el || el.dataset.book !== (book.id || book.title)) return;
+  if (!el) return;
+  const sameBook = openInfoBook === book ||
+    (openInfoBook && book.key && openInfoBook.key === book.key) ||
+    el.dataset.book === (book.id || book.title);
+  if (!sameBook) return;
   el.textContent = book.summary || t().noSummary;
   const src = $("infoSummarySource");
   const label = summarySourceLabel(book);
@@ -589,6 +648,7 @@ function openModal(html) {
 }
 function closeModal() {
   $("modalBackdrop").classList.add("hidden");
+  openInfoBook = null;
   unlockScroll();
 }
 $("modalClose").addEventListener("click", closeModal);
@@ -596,13 +656,14 @@ $("modalBackdrop").addEventListener("click", (e) => { if (e.target === e.current
 
 function languageName(code) {
   const names = {
-    id: { eng: "Inggris", ind: "Indonesia", spa: "Spanyol", fra: "Prancis", deu: "Jerman", nld: "Belanda", jpn: "Jepang", ara: "Arab", zho: "Mandarin", kor: "Korea", por: "Portugis", ita: "Italia", rus: "Rusia", lat: "Latin", tur: "Turki", hin: "Hindi", vie: "Vietnam", tha: "Thailand", msa: "Melayu", fil: "Filipina", ces: "Ceko", pol: "Polandia", ukr: "Ukraina", heb: "Ibrani", ell: "Yunani", fin: "Finlandia", swe: "Swedia", dan: "Denmark", nor: "Norwegia" },
-    en: { eng: "English", ind: "Indonesian", spa: "Spanish", fra: "French", deu: "German", nld: "Dutch", jpn: "Japanese", ara: "Arabic", zho: "Chinese", kor: "Korean", por: "Portuguese", ita: "Italian", rus: "Russian", lat: "Latin", tur: "Turkish", hin: "Hindi", vie: "Vietnamese", tha: "Thai", msa: "Malay", fil: "Filipino", ces: "Czech", pol: "Polish", ukr: "Ukrainian", heb: "Hebrew", ell: "Greek", fin: "Finnish", swe: "Swedish", dan: "Danish", nor: "Norwegian" }
+    id: { eng: "Inggris", ind: "Indonesia", spa: "Spanyol", fra: "Prancis", deu: "Jerman", ger: "Jerman", fre: "Prancis", chi: "Mandarin", dut: "Belanda", per: "Persia", cze: "Ceko", gre: "Yunani", nld: "Belanda", jpn: "Jepang", ara: "Arab", zho: "Mandarin", kor: "Korea", por: "Portugis", ita: "Italia", rus: "Rusia", lat: "Latin", tur: "Turki", hin: "Hindi", vie: "Vietnam", tha: "Thailand", msa: "Melayu", fil: "Filipina", ces: "Ceko", pol: "Polandia", ukr: "Ukraina", heb: "Ibrani", ell: "Yunani", fin: "Finlandia", swe: "Swedia", dan: "Denmark", nor: "Norwegia" },
+    en: { eng: "English", ind: "Indonesian", spa: "Spanish", fra: "French", deu: "German", ger: "German", fre: "French", chi: "Chinese", dut: "Dutch", per: "Persian", cze: "Czech", gre: "Greek", nld: "Dutch", jpn: "Japanese", ara: "Arabic", zho: "Chinese", kor: "Korean", por: "Portuguese", ita: "Italian", rus: "Russian", lat: "Latin", tur: "Turkish", hin: "Hindi", vie: "Vietnamese", tha: "Thai", msa: "Malay", fil: "Filipino", ces: "Czech", pol: "Polish", ukr: "Ukrainian", heb: "Hebrew", ell: "Greek", fin: "Finnish", swe: "Swedish", dan: "Danish", nor: "Norwegian" }
   };
   const c = String(code || "").toLowerCase();
   return names[state.lang][c] || code || "";
 }
 function openInfo(book, onShelf) {
+  openInfoBook = book;
   const s = t();
   const details = [
     [s.publisher, book.publisher], [s.year, book.year], [s.pages, book.pages ? `${book.pages} ${s.pagesUnit}` : ""],
@@ -657,7 +718,9 @@ function openInfo(book, onShelf) {
     book.preparing = true;
     const el = $("infoSummary");
     if (el && !book.summary) el.textContent = s.preparing;
-    prepareBook(book); // latar belakang; hasil mengisi #infoSummary + cache lokal
+    // Klik eksplisit (kutipan/hasil pencarian) selalu mencoba fetch;
+    // buku rak memakai throttle tapi modal tetap ter-update (lihat prepareBook).
+    prepareBook(book, !onShelf);
   }
 }
 
