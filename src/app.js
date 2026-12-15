@@ -1,23 +1,26 @@
 /* My Bookshelf — renderer */
+const APP_VERSION = "1.0.6";
 const STR = {
   id: {
     heroTitle: "Judul buku apa yang lagi kamu incar?",
     heroSub: "Tulis judul buku atau nama penulisnya, nanti dicarikan lengkap dengan foto sampul dan penjelasan sekilasnya, lalu disimpan jadi panel di rak buku kamu.",
     placeholder: "mis. Laut Bercerita, atau Tere Liye", search: "Cari", searching: "Mencari…",
     byTitle: "Berdasarkan judul", byAuthor: "Berdasarkan penulis",
-    add: "+ Masuk wishlist", added: "Sudah di rak ✓", manual: "+ Tambah manual",
+    add: "+ Masuk wishlist", added: "Sudah di rak ✓", manualLink: "Bukunya nggak ada di hasil? Tambah manual",
     shelf: "Rak buku", all: "Semua", read: "Sudah dibaca", markRead: "Tandai baca", alreadyRead: "Sudah baca", markUnread: "Tandai belum dibaca",
     del: "Hapus", yesDelete: "Ya, hapus", cancel: "Batal", viewInfo: "Lihat info",
     preparing: "Menyiapkan…", notes: "catatan pribadi", empty: "Rakmu masih kosong. Cari buku pertamamu di atas ya.",
     emptyRead: "Belum ada buku yang ditandai sudah dibaca.",
-    exportBtn: "Export", importBtn: "Import",
+    exportBtn: "Export", importBtn: "Import", settings: "Pengaturan", themeLabel: "Tema", langLabel: "Bahasa",
     publisher: "Penerbit", year: "Terbit pertama", pages: "Halaman", language: "Bahasa", isbn: "ISBN", pagesUnit: "halaman",
     summary: "Penjelasan sekilas", source: "Sumber", noSummary: "Penjelasan sekilas belum tersedia untuk buku ini.",
+    addDesc: "Tambah deskripsi", editDesc: "Ubah deskripsi", deleteDesc: "Hapus deskripsi", writtenByYou: "Ditulis sendiri",
+    descPlaceholder: "Tulis deskripsi buku ini dengan kata-katamu sendiri…",
     personalNotes: "Catatan pribadi", addNote: "Tambah catatan", saveNote: "Simpan catatan", emptyNotes: "Belum ada catatan. Kalau ada bagian yang kata-katanya bagus, simpan kutipannya di sini.",
     notePlaceholder: "Tulis kutipan atau bagian yang kata-katanya bagus…",
     page: "Halaman", line: "Baris", edit: "Ubah", save: "Simpan",
     uploadCover: "Upload cover", replaceCover: "Ganti cover",
-    manualTitle: "Tambah buku manual", title: "Judul", author: "Penulis",
+    manualTitle: "Tambah manual", manualSub: "Sampul dan penjelasan sekilasnya tetap dicarikan.", title: "Judul", author: "Penulis",
     noResults: "Tidak ketemu. Coba kata lain, atau tambah manual.",
     exported: "Backup berhasil diexport.", importDone: (a, s) => `Import selesai: ${a} buku ditambahkan, ${s} dilewati (sudah ada, tidak diubah).`,
     importFail: "File import tidak bisa dibaca.", searchFail: "Pencarian gagal. Cek koneksi internetmu ya.",
@@ -28,19 +31,21 @@ const STR = {
     heroSub: "Type a book title or an author's name and we'll find it with its cover and a short summary, then save it as a panel on your bookshelf.",
     placeholder: "e.g. The Great Gatsby, or Tere Liye", search: "Search", searching: "Searching…",
     byTitle: "By title", byAuthor: "By author",
-    add: "+ Add to wishlist", added: "On your shelf ✓", manual: "+ Add manually",
+    add: "+ Add to wishlist", added: "On your shelf ✓", manualLink: "Can't find it in the results? Add manually",
     shelf: "Bookshelf", all: "All", read: "Already read", markRead: "Mark read", alreadyRead: "Already read", markUnread: "Mark as unread",
     del: "Delete", yesDelete: "Yes, remove", cancel: "Cancel", viewInfo: "View info",
     preparing: "Preparing…", notes: "personal notes", empty: "Your shelf is still empty. Search for your first book above.",
     emptyRead: "No books marked as already read yet.",
-    exportBtn: "Export", importBtn: "Import",
+    exportBtn: "Export", importBtn: "Import", settings: "Settings", themeLabel: "Theme", langLabel: "Language",
     publisher: "Publisher", year: "First published", pages: "Pages", language: "Language", isbn: "ISBN", pagesUnit: "pages",
     summary: "At a glance", source: "Source", noSummary: "No summary available for this book yet.",
+    addDesc: "Add description", editDesc: "Edit description", deleteDesc: "Delete description", writtenByYou: "Written by you",
+    descPlaceholder: "Write a description of this book in your own words…",
     personalNotes: "Personal notes", addNote: "Add note", saveNote: "Save note", emptyNotes: "No notes yet. When a passage has beautiful words, save the quote here.",
     notePlaceholder: "Save a quote or a passage you loved…",
     page: "Page", line: "Line", edit: "Edit", save: "Save",
     uploadCover: "Upload cover", replaceCover: "Replace cover",
-    manualTitle: "Add a book manually", title: "Title", author: "Author",
+    manualTitle: "Add manually", manualSub: "We'll still look up its cover and summary.", title: "Title", author: "Author",
     noResults: "Nothing found. Try other words, or add it manually.",
     exported: "Backup exported.", importDone: (a, s) => `Import done: ${a} books added, ${s} skipped (already there, untouched).`,
     importFail: "That import file could not be read.", searchFail: "Search failed. Check your internet connection.",
@@ -60,6 +65,7 @@ const ICON = {
   info: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.5" fill="currentColor"/></svg>',
   check: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
   quote: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>',
+  bookPlus: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/><path d="M15.5 7v6M12.5 10h6"/></svg>',
   plus: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
 };
 
@@ -95,10 +101,16 @@ function applyPrefs() {
   $("searchBtn").innerHTML = ICON.search + "<span>" + s.search + "</span>";
   $("byTitleHead").textContent = s.byTitle;
   $("byAuthorHead").textContent = s.byAuthor;
-  $("manualBtn").textContent = s.manual;
+  renderManualTexts();
   $("shelfTitle").textContent = s.shelf;
   $("exportBtn").innerHTML = ICON.download + "<span>" + s.exportBtn + "</span>";
   $("importBtn").innerHTML = ICON.upload + "<span>" + s.importBtn + "</span>";
+  $("settingsTitle").textContent = s.settings;
+  $("themeLabel").textContent = s.themeLabel;
+  $("langLabel").textContent = s.langLabel;
+  $("settingsBtn").setAttribute("aria-label", s.settings);
+  $("settingsBtn").title = s.settings;
+  $("appVersion").textContent = "My Bookshelf v" + APP_VERSION;
   renderShelf();
   showQuote(currentQuote(), false);
 }
@@ -110,6 +122,26 @@ $("langSwitch").addEventListener("click", () => {
   state.lang = state.lang === "id" ? "en" : "id";
   persist(); applyPrefs();
 });
+
+/* ---------- menu pengaturan (dropdown kanan atas) ---------- */
+function setSettingsOpen(open) {
+  $("settingsMenu").classList.toggle("open", open);
+  $("settingsMenu").setAttribute("aria-hidden", String(!open));
+  $("settingsBtn").setAttribute("aria-expanded", String(open));
+  $("settingsBtn").classList.toggle("open", open);
+}
+$("settingsBtn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  setSettingsOpen(!$("settingsMenu").classList.contains("open"));
+});
+document.addEventListener("click", (e) => {
+  if (!$("settingsMenu").contains(e.target)) setSettingsOpen(false);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") setSettingsOpen(false);
+});
+$("exportBtn").addEventListener("click", () => setSettingsOpen(false));
+$("importBtn").addEventListener("click", () => setSettingsOpen(false));
 
 /* ---------- kutipan ---------- */
 const QUOTE_MS = 5 * 60 * 1000;
@@ -194,10 +226,12 @@ function coverHtml(book, cls) {
 window.__ph = (cls) => `<div class="cover-ph ${cls || ""}">${ICON.bookBig}<small>×_×</small></div>`;
 
 let lastResults = { byTitle: [], byAuthor: [] };
+let lastQuery = "";
 $("searchForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const q = $("searchInput").value.trim();
   if (!q) return;
+  lastQuery = q;
   $("searchBtn").innerHTML = ICON.search + "<span>" + t().searching + "</span>";
   try {
     const [byTitle, byAuthor] = await Promise.all([
@@ -233,6 +267,9 @@ function resultCard(book, idx, col) {
 }
 function renderResults() {
   $("searchResults").classList.remove("hidden");
+  closeManualForm();
+  $("mTitle").value = lastQuery;
+  $("mAuthor").value = "";
   $("byTitle").innerHTML = lastResults.byTitle.length
     ? lastResults.byTitle.map((b, i) => resultCard(b, i, "byTitle")).join("")
     : `<p class="muted">${t().noResults}</p>`;
@@ -255,7 +292,7 @@ async function addBook(found) {
     id: uid(), key: found.key || "", title: found.title, author: found.author || "",
     year: found.year || null, pages: found.pages || null, publisher: found.publisher || "",
     language: found.language || "", isbn: found.isbn || "", cover: found.cover || "", editionKey: found.editionKey || "",
-    coverUploaded: false, summary: found.summary || "", summarySource: found.summarySource || "", summaryFallback: !!found.summaryFallback, subjects: found.subjects || [],
+    coverUploaded: false, manual: !!found.manual, summary: found.summary || "", summarySource: found.summarySource || "", summaryFallback: !!found.summaryFallback, summaryUserWritten: !!found.summaryUserWritten, subjects: found.subjects || [],
     read: false, addedAt: new Date().toISOString(), note: "", notes: [], preparing: !found.summary || !!found.summaryFallback
   };
   state.books.unshift(book);
@@ -401,7 +438,8 @@ function isFallbackSummary(book) {
   return !!book.summaryFallback ||
     /^(Buku ini membahas:|This book covers:)/.test(book.summary || "");
 }
-function needsSummary(book) { return !book.summary || isFallbackSummary(book); }
+function needsSummary(book) { return !book.summaryUserWritten && (!book.summary || isFallbackSummary(book)); }
+function summarySourceLabel(book) { return book.summaryUserWritten ? t().writtenByYou : (book.summarySource || ""); }
 const summaryInFlight = new Map();
 const summaryLastTry = new Map();
 async function prepareBook(book, force) {
@@ -415,11 +453,11 @@ async function prepareBook(book, force) {
         (async () => { if (!book.cover) book.cover = await coverFallback(book, []); })(),
         needsSummary(book) ? fetchSummary(book) : Promise.resolve(null)
       ]);
-      if (found) {
+      if (found && !book.summaryUserWritten) {
         book.summary = found.text;
         book.summarySource = found.source;
         book.summaryFallback = false;
-      } else if (!book.summary && book.subjects?.length) {
+      } else if (!book.summary && !book.summaryUserWritten && book.subjects?.length) {
         // jalan terakhir saja, ditandai fallback supaya bisa diganti hasil nyata nanti
         book.summary = (state.lang === "id" ? "Buku ini membahas: " : "This book covers: ") + book.subjects.slice(0, 6).join(", ") + ".";
         book.summarySource = "Open Library";
@@ -439,9 +477,18 @@ function updateInfoSummary(book) {
   if (!el || el.dataset.book !== (book.id || book.title)) return;
   el.textContent = book.summary || t().noSummary;
   const src = $("infoSummarySource");
+  const label = summarySourceLabel(book);
   if (src) {
-    src.textContent = book.summarySource ? `${t().source}: ${book.summarySource}` : "";
-    src.classList.toggle("hidden", !book.summarySource);
+    src.textContent = label ? `${t().source}: ${label}` : "";
+    src.classList.toggle("hidden", !label);
+  }
+  // katalog datang saat info terbuka: tombol tambah deskripsi tidak perlu lagi
+  // (kecuali form sedang dibuka/diketik user)
+  const editor = $("descEditor");
+  const form = $("descForm");
+  if (editor && book.id && (!form || form.classList.contains("hidden"))) {
+    editor.innerHTML = descEditorHtml(book);
+    wireDescEditor(book);
   }
 }
 function renderShelf() {
@@ -516,11 +563,34 @@ $("coverFile").addEventListener("change", () => {
 });
 
 /* ---------- info buku ---------- */
+/* Kunci scroll halaman utama selama popup terbuka: latar tidak ikut
+   scroll, sheet info tetap scroll sendiri di dalamnya. Lebar scrollbar
+   dikompensasi padding kanan body supaya layout tidak bergeser. */
+let scrollLocked = false;
+function lockScroll() {
+  if (scrollLocked) return;
+  scrollLocked = true;
+  const bar = window.innerWidth - document.documentElement.clientWidth;
+  if (bar > 0) document.body.style.paddingRight = bar + "px";
+  document.documentElement.classList.add("modal-open");
+  document.body.classList.add("modal-open");
+}
+function unlockScroll() {
+  if (!scrollLocked) return;
+  scrollLocked = false;
+  document.documentElement.classList.remove("modal-open");
+  document.body.classList.remove("modal-open");
+  document.body.style.paddingRight = "";
+}
 function openModal(html) {
   $("modalBody").innerHTML = html;
   $("modalBackdrop").classList.remove("hidden");
+  lockScroll();
 }
-function closeModal() { $("modalBackdrop").classList.add("hidden"); }
+function closeModal() {
+  $("modalBackdrop").classList.add("hidden");
+  unlockScroll();
+}
 $("modalClose").addEventListener("click", closeModal);
 $("modalBackdrop").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeModal(); });
 
@@ -552,7 +622,8 @@ function openInfo(book, onShelf) {
     </div>
     <h3>${s.summary}</h3>
     <p class="summary-text" id="infoSummary" data-book="${esc(book.id || book.title)}">${book.preparing && needsSummary(book) ? s.preparing : esc(book.summary || s.noSummary)}</p>
-    <p class="muted source-line${book.summarySource ? "" : " hidden"}" id="infoSummarySource">${book.summarySource ? `${s.source}: ${esc(book.summarySource)}` : ""}</p>
+    <p class="muted source-line${summarySourceLabel(book) ? "" : " hidden"}" id="infoSummarySource">${summarySourceLabel(book) ? `${s.source}: ${esc(summarySourceLabel(book))}` : ""}</p>
+    ${onShelf ? `<div class="desc-editor" id="descEditor">${descEditorHtml(book)}</div>` : ""}
     <div class="detail-grid">${details.map(([k, v]) => `<div><small>${k}</small><span>${esc(v)}</span></div>`).join("")}</div>
     ${onShelf ? notesHtml(book) + `
     <div class="info-actions" id="infoActions">
@@ -576,6 +647,7 @@ function openInfo(book, onShelf) {
       state.books = state.books.filter((b) => b.id !== book.id);
       await persist(); renderShelf(); closeModal();
     });
+    wireDescEditor(book);
     wireNotes(book);
   } else {
     const btn = $("infoAdd");
@@ -587,6 +659,59 @@ function openInfo(book, onShelf) {
     if (el && !book.summary) el.textContent = s.preparing;
     prepareBook(book); // latar belakang; hasil mengisi #infoSummary + cache lokal
   }
+}
+
+/* ---------- deskripsi ditulis sendiri ----------
+   Buku tambahan manual sering tidak ada di katalog, jadi penjelasan
+   sekilasnya bisa ditulis user sendiri. Tampil untuk buku di rak yang
+   belum punya penjelasan katalog (atau yang deskripsinya tulisan sendiri).
+   Deskripsi user tidak pernah ditimpa hasil katalog. */
+function canWriteDesc(book) {
+  return !!book.summaryUserWritten || !book.summary || isFallbackSummary(book);
+}
+function descEditorHtml(book) {
+  const s = t();
+  if (!canWriteDesc(book)) return "";
+  const btns = book.summaryUserWritten
+    ? `<button class="small-btn" id="descEdit"><span>${s.editDesc}</span></button>
+       <button class="small-btn danger" id="descDelete">${s.deleteDesc}</button>`
+    : `<button class="small-btn" id="descEdit">${ICON.plus}<span>${s.addDesc}</span></button>`;
+  return `<div class="row-btns desc-btns">${btns}</div>
+    <div class="desc-form hidden" id="descForm">
+      <textarea id="descText" rows="4" placeholder="${s.descPlaceholder}">${book.summaryUserWritten ? esc(book.summary) : ""}</textarea>
+      <div class="row-btns">
+        <button class="primary" id="descSave">${s.save}</button>
+        <button class="small-btn" id="descCancel">${s.cancel}</button>
+      </div>
+    </div>`;
+}
+function wireDescEditor(book) {
+  const editBtn = $("descEdit");
+  if (!editBtn) return;
+  const form = $("descForm");
+  editBtn.addEventListener("click", () => {
+    form.classList.toggle("hidden");
+    if (!form.classList.contains("hidden")) $("descText").focus();
+  });
+  $("descCancel").addEventListener("click", () => form.classList.add("hidden"));
+  $("descSave").addEventListener("click", async () => {
+    const text = $("descText").value.trim();
+    if (!text) { $("descText").focus(); return; }
+    book.summary = text;
+    book.summaryUserWritten = true;
+    book.summaryFallback = false;
+    book.summarySource = "";
+    book.preparing = false;
+    await persist(); renderShelf(); openInfo(book, true);
+  });
+  const delBtn = $("descDelete");
+  if (delBtn) delBtn.addEventListener("click", async () => {
+    book.summary = "";
+    book.summaryUserWritten = false;
+    book.summarySource = "";
+    await persist(); renderShelf(); openInfo(book, true);
+    prepareBook(book, true); // cari lagi ke katalog, abaikan throttle
+  });
 }
 function notesHtml(book) {
   const s = t();
@@ -661,24 +786,41 @@ function wireNotes(book) {
   }));
 }
 
-/* ---------- tambah manual ---------- */
-$("manualBtn").addEventListener("click", () => {
+/* ---------- tambah manual: inline di bawah hasil, persis Space ----------
+   Tidak ada tombol di bawah kutipan dan tidak ada popup. Setelah mencari,
+   di bawah hasil ada tautan "Bukunya nggak ada di hasil? Tambah manual";
+   klik membuka form inline (judul terisi kata pencarian). */
+function renderManualTexts() {
   const s = t();
-  openModal(`<h2>${s.manualTitle}</h2>
-    <div class="field-row" style="grid-template-columns:1fr">
-      <div><label>${s.title}</label><input class="field" id="mTitle" type="text"></div>
-      <div><label>${s.author}</label><input class="field" id="mAuthor" type="text"></div>
-    </div>
-    <div class="row-btns"><button class="primary" id="mSave">${s.add}</button>
-    <button class="small-btn" id="mCancel">${s.cancel}</button></div>`);
-  $("mCancel").addEventListener("click", closeModal);
-  $("mSave").addEventListener("click", async () => {
-    const title = $("mTitle").value.trim();
-    if (!title) return;
-    await addBook({ title, author: $("mAuthor").value.trim() });
-    closeModal();
-  });
+  $("manualToggle").innerHTML = ICON.bookPlus + "<span>" + esc(s.manualLink) + "</span>";
+  $("manualHead").textContent = s.manualTitle;
+  $("manualSub").textContent = s.manualSub;
+  $("mTitle").placeholder = s.title;
+  $("mAuthor").placeholder = s.author;
+  $("mSave").textContent = s.add;
+  $("mCancel").textContent = s.cancel;
+}
+function closeManualForm() {
+  $("manualForm").classList.add("hidden");
+  $("manualToggle").classList.remove("hidden");
+}
+$("manualToggle").addEventListener("click", () => {
+  $("manualToggle").classList.add("hidden");
+  $("manualForm").classList.remove("hidden");
+  if (!$("mTitle").value) $("mTitle").value = lastQuery;
+  $("mAuthor").focus();
 });
+$("mCancel").addEventListener("click", closeManualForm);
+async function saveManual() {
+  const title = $("mTitle").value.trim();
+  if (!title) { $("mTitle").focus(); return; }
+  await addBook({ title, author: $("mAuthor").value.trim(), manual: true });
+  closeManualForm();
+}
+$("mSave").addEventListener("click", saveManual);
+[$("mTitle"), $("mAuthor")].forEach((el) => el.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); saveManual(); }
+}));
 
 /* ---------- export / import ---------- */
 $("exportBtn").addEventListener("click", async () => {

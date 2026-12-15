@@ -29,7 +29,6 @@ button{font-family:inherit;cursor:pointer;white-space:nowrap;word-break:keep-all
 .topbar{display:flex;justify-content:space-between;align-items:center;padding:14px clamp(16px,4vw,44px);position:sticky;top:0;background:var(--bg);z-index:20;border-bottom:1px solid var(--border)}
 .brand{font-weight:800;font-size:20px;display:flex;align-items:center;gap:9px}
 .brand svg{flex:none;display:block}
-.switches{display:flex;gap:10px}
 /* Geometri persis Space: track 78x40, knob lingkaran 32px, ikon 18px.
    Pusat opt & knob sama persis (kiri 19px, kanan 57px dari tepi dalam track). */
 .slide-switch{position:relative;width:78px;height:40px;flex:none;border-radius:999px;border:1px solid var(--border);background:var(--switch-track);padding:0;font-size:13px;font-weight:700;line-height:1}
@@ -40,6 +39,24 @@ button{font-family:inherit;cursor:pointer;white-space:nowrap;word-break:keep-all
 .slide-switch .opt.right{right:3px}
 .slide-switch .opt svg{display:block}
 .slide-switch:not(.right) .opt.left,.slide-switch.right .opt.right{color:var(--switch-on)}
+/* Menu pengaturan: tombol gear kanan atas, dropdown beranimasi
+   (fade + slide + scale) berisi switch tema/bahasa, Export/Import,
+   dan versi aplikasi. */
+.settings-wrap{position:relative;flex:none}
+.settings-btn{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;border:1px solid var(--border);background:var(--panel);color:var(--text);transition:background .2s}
+.settings-btn:hover{background:var(--panel2)}
+.settings-btn svg{display:block;transition:transform .35s ease}
+.settings-btn.open svg{transform:rotate(60deg)}
+.settings-menu{position:absolute;top:calc(100% + 10px);right:0;width:264px;max-width:calc(100vw - 32px);background:var(--panel);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow-hover);padding:16px;z-index:60;opacity:0;transform:translateY(-8px) scale(.97);transform-origin:top right;pointer-events:none;transition:opacity .22s ease,transform .22s ease}
+.settings-menu.open{opacity:1;transform:none;pointer-events:auto}
+.settings-title{font-weight:800;font-size:16px;margin-bottom:12px}
+.settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;font-weight:600;font-size:15px}
+.settings-divider{height:1px;background:var(--border);margin:12px 0}
+.settings-item{display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:none;color:var(--text);font-size:15px;font-weight:600;padding:10px 8px;border-radius:12px;text-align:left}
+.settings-item:hover{background:var(--panel2)}
+.settings-item svg{flex:none;color:var(--muted)}
+.settings-version{color:var(--muted);font-size:13px;text-align:center;padding-top:2px}
+
 main{max-width:1320px;margin:0 auto;padding:8px clamp(16px,4vw,44px) 60px}
 .hero h1{font-size:clamp(30px,4.6vw,52px);line-height:1.12;margin:26px 0 10px;max-width:760px}
 .hero p{max-width:760px}
@@ -54,11 +71,16 @@ button svg,.small-btn svg{display:block;flex:none}
 .quote-attr svg{display:inline-block;vertical-align:-3px}
 button.ghost{display:inline-flex;align-items:center;gap:7px;background:transparent;color:var(--text);border:1px solid var(--border);border-radius:999px;padding:9px 16px;font-weight:600}
 button.ghost:hover{background:var(--panel2)}
-.quote-box{max-width:820px;margin:14px 0 8px;transition:opacity .45s ease,transform .45s ease}
+/* Blok kutipan persis Space: tanda kutip aksen hangat menggantung di kiri-atas,
+   teks serif italic besar mengalir rata kiri selebar searchbar, atribusi di bawah
+   sejajar teks (penulis regular muted, judul buku italic serif, ikon info kecil). */
+.quote-box{max-width:820px;margin:18px 0 12px;display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:2px;transition:opacity .45s ease,transform .45s ease}
 .quote-box.fading{opacity:0;transform:translateY(6px)}
-.quote-mark{font-family:Georgia,serif;font-size:34px;line-height:.6;color:#d98a6a}
-.quote-box p{font-family:Georgia,serif;font-style:italic;font-size:18px;line-height:1.55;margin:6px 0 4px}
-.quote-attr{background:none;border:none;color:var(--muted);font-size:14px;padding:2px 0;text-align:left;white-space:normal}
+.quote-mark{grid-column:1;grid-row:1;font-family:"Playfair Display",Georgia,"Times New Roman",serif;font-size:42px;line-height:.75;color:#d98a6a;padding-top:7px}
+.quote-box p{grid-column:2;font-family:"Playfair Display",Georgia,"Times New Roman",serif;font-style:italic;font-weight:500;font-size:clamp(20px,2.6vw,24px);line-height:1.45;letter-spacing:.01em;margin:0}
+.quote-attr{grid-column:2;justify-self:start;background:none;border:none;color:var(--muted);font-size:15px;line-height:1.5;padding:2px 0;margin-top:10px;text-align:left;white-space:normal}
+.quote-attr i{font-family:"Playfair Display",Georgia,"Times New Roman",serif;font-style:italic;font-size:16px;color:var(--text)}
+.quote-attr svg{opacity:.85}
 .quote-attr:hover{color:var(--text);text-decoration:underline}
 .results{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:22px 0}
 .result-col h3{margin:0 0 10px}
@@ -72,6 +94,19 @@ button.ghost:hover{background:var(--panel2)}
 .result-meta b{display:block;font-size:16px}
 .result-meta span{display:block;color:var(--muted);font-size:14px;margin-top:2px}
 .add-btn{margin-top:10px}
+/* Tambah manual persis Space: tautan ikon di bawah hasil pencarian,
+   klik membuka form inline berbingkai putus-putus (tanpa popup). */
+.manual-area{grid-column:1/-1}
+.manual-link{display:inline-flex;align-items:center;gap:9px;background:none;border:none;color:var(--text);font-size:15px;font-weight:600;padding:6px 2px;text-align:left}
+.manual-link svg{flex:none;color:var(--muted)}
+.manual-link:hover{text-decoration:underline}
+.manual-form{border:1.5px dashed var(--border);border-radius:16px;background:var(--panel);padding:20px}
+.manual-form h3{margin:0;font-size:18px}
+.manual-form p{margin:6px 0 0}
+.manual-inputs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.manual-form .row-btns{margin-top:16px}
+.manual-cancel{padding:12px 22px;border-radius:14px;font-size:15px}
+@media(max-width:640px){.manual-inputs{grid-template-columns:1fr}}
 .shelf{margin-top:38px}
 .shelf-head{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center}
 .shelf-head h2{margin:0;font-size:28px}
@@ -116,13 +151,20 @@ button.ghost:hover{background:var(--panel2)}
   .card-actions .del{width:100%}
 }
 .empty{padding:34px 0;text-align:center}
-.backdrop{position:fixed;inset:0;background:rgba(5,10,20,.55);display:flex;align-items:flex-end;justify-content:center;z-index:50}
-.modal{background:var(--bg);color:var(--text);width:min(680px,100%);max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:24px;position:relative}
+/* Popup terbuka: halaman utama terkunci, tidak bisa di-scroll.
+   Sheet info scroll internal, overscroll tidak merambat ke latar. */
+html.modal-open,body.modal-open{overflow:hidden}
+.backdrop{position:fixed;inset:0;background:rgba(5,10,20,.55);display:flex;align-items:flex-end;justify-content:center;z-index:50;overscroll-behavior:contain}
+.modal{background:var(--bg);color:var(--text);width:min(680px,100%);max-height:92vh;overflow-y:auto;overscroll-behavior:contain;border-radius:22px 22px 0 0;padding:24px;position:relative}
 @media(min-width:720px){.backdrop{align-items:center}.modal{border-radius:22px}}
 .modal-close{position:absolute;top:14px;right:14px;border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:999px;width:36px;height:36px}
 .info-head{display:flex;gap:18px;flex-wrap:wrap}.info-head>div{min-width:0;flex:1}
 .summary-text{line-height:1.65;margin:6px 0 4px;max-width:62ch}
 .source-line{font-size:13px;margin:2px 0 0}
+/* Deskripsi ditulis sendiri: tombol pill outline + form textarea minimal */
+.desc-btns{margin-top:10px}
+.desc-form{margin-top:12px}
+.desc-form textarea{resize:vertical;line-height:1.55}
 .info-head .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .info-head img{width:132px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;background:var(--panel2)}
 .info-head .cover-ph{width:132px;height:198px;font-size:44px}
