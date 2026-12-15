@@ -6,14 +6,14 @@ const STR = {
     placeholder: "mis. Laut Bercerita, atau Tere Liye", search: "Cari", searching: "Mencari…",
     byTitle: "Berdasarkan judul", byAuthor: "Berdasarkan penulis",
     add: "+ Masuk wishlist", added: "Sudah di rak ✓", manual: "+ Tambah manual",
-    shelf: "Rak buku", all: "Semua", read: "Sudah dibaca", markRead: "Tandai baca", alreadyRead: "Sudah baca",
+    shelf: "Rak buku", all: "Semua", read: "Sudah dibaca", markRead: "Tandai baca", alreadyRead: "Sudah baca", markUnread: "Tandai belum dibaca",
     del: "Hapus", yesDelete: "Ya, hapus", cancel: "Batal", viewInfo: "Lihat info",
     preparing: "Menyiapkan…", notes: "catatan pribadi", empty: "Rakmu masih kosong. Cari buku pertamamu di atas ya.",
     emptyRead: "Belum ada buku yang ditandai sudah dibaca.",
     exportBtn: "Export", importBtn: "Import",
-    publisher: "Penerbit", year: "Tahun", pages: "Halaman", language: "Bahasa", isbn: "ISBN",
+    publisher: "Penerbit", year: "Terbit pertama", pages: "Halaman", language: "Bahasa", isbn: "ISBN", pagesUnit: "halaman",
     summary: "Penjelasan sekilas", source: "Sumber", noSummary: "Penjelasan sekilas belum tersedia untuk buku ini.",
-    personalNotes: "Catatan pribadi", addNote: "Tambah catatan", saveNote: "Simpan catatan",
+    personalNotes: "Catatan pribadi", addNote: "Tambah catatan", saveNote: "Simpan catatan", emptyNotes: "Belum ada catatan. Kalau ada bagian yang kata-katanya bagus, simpan kutipannya di sini.",
     notePlaceholder: "Tulis kutipan atau bagian yang kata-katanya bagus…",
     page: "Halaman", line: "Baris", edit: "Ubah", save: "Simpan",
     uploadCover: "Upload cover", replaceCover: "Ganti cover",
@@ -29,14 +29,14 @@ const STR = {
     placeholder: "e.g. The Great Gatsby, or Tere Liye", search: "Search", searching: "Searching…",
     byTitle: "By title", byAuthor: "By author",
     add: "+ Add to wishlist", added: "On your shelf ✓", manual: "+ Add manually",
-    shelf: "Bookshelf", all: "All", read: "Already read", markRead: "Mark read", alreadyRead: "Already read",
+    shelf: "Bookshelf", all: "All", read: "Already read", markRead: "Mark read", alreadyRead: "Already read", markUnread: "Mark as unread",
     del: "Delete", yesDelete: "Yes, remove", cancel: "Cancel", viewInfo: "View info",
     preparing: "Preparing…", notes: "personal notes", empty: "Your shelf is still empty. Search for your first book above.",
     emptyRead: "No books marked as already read yet.",
     exportBtn: "Export", importBtn: "Import",
-    publisher: "Publisher", year: "Year", pages: "Pages", language: "Language", isbn: "ISBN",
+    publisher: "Publisher", year: "First published", pages: "Pages", language: "Language", isbn: "ISBN", pagesUnit: "pages",
     summary: "At a glance", source: "Source", noSummary: "No summary available for this book yet.",
-    personalNotes: "Personal notes", addNote: "Add note", saveNote: "Save note",
+    personalNotes: "Personal notes", addNote: "Add note", saveNote: "Save note", emptyNotes: "No notes yet. When a passage has beautiful words, save the quote here.",
     notePlaceholder: "Save a quote or a passage you loved…",
     page: "Page", line: "Line", edit: "Edit", save: "Save",
     uploadCover: "Upload cover", replaceCover: "Replace cover",
@@ -58,7 +58,9 @@ const ICON = {
   upload: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>',
   download: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg>',
   info: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.5" fill="currentColor"/></svg>',
-  check: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'
+  check: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  quote: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
 };
 
 let state = { books: [], lang: "id", theme: "dark" };
@@ -524,8 +526,8 @@ $("modalBackdrop").addEventListener("click", (e) => { if (e.target === e.current
 
 function languageName(code) {
   const names = {
-    id: { eng: "Inggris", ind: "Indonesia", spa: "Spanyol", fra: "Prancis", deu: "Jerman", nld: "Belanda", jpn: "Jepang", ara: "Arab", zho: "Mandarin", kor: "Korea", por: "Portugis", ita: "Italia", rus: "Rusia", lat: "Latin" },
-    en: { eng: "English", ind: "Indonesian", spa: "Spanish", fra: "French", deu: "German", nld: "Dutch", jpn: "Japanese", ara: "Arabic", zho: "Chinese", kor: "Korean", por: "Portuguese", ita: "Italian", rus: "Russian", lat: "Latin" }
+    id: { eng: "Inggris", ind: "Indonesia", spa: "Spanyol", fra: "Prancis", deu: "Jerman", nld: "Belanda", jpn: "Jepang", ara: "Arab", zho: "Mandarin", kor: "Korea", por: "Portugis", ita: "Italia", rus: "Rusia", lat: "Latin", tur: "Turki", hin: "Hindi", vie: "Vietnam", tha: "Thailand", msa: "Melayu", fil: "Filipina", ces: "Ceko", pol: "Polandia", ukr: "Ukraina", heb: "Ibrani", ell: "Yunani", fin: "Finlandia", swe: "Swedia", dan: "Denmark", nor: "Norwegia" },
+    en: { eng: "English", ind: "Indonesian", spa: "Spanish", fra: "French", deu: "German", nld: "Dutch", jpn: "Japanese", ara: "Arabic", zho: "Chinese", kor: "Korean", por: "Portuguese", ita: "Italian", rus: "Russian", lat: "Latin", tur: "Turkish", hin: "Hindi", vie: "Vietnamese", tha: "Thai", msa: "Malay", fil: "Filipino", ces: "Czech", pol: "Polish", ukr: "Ukrainian", heb: "Hebrew", ell: "Greek", fin: "Finnish", swe: "Swedish", dan: "Danish", nor: "Norwegian" }
   };
   const c = String(code || "").toLowerCase();
   return names[state.lang][c] || code || "";
@@ -533,7 +535,7 @@ function languageName(code) {
 function openInfo(book, onShelf) {
   const s = t();
   const details = [
-    [s.publisher, book.publisher], [s.year, book.year], [s.pages, book.pages],
+    [s.publisher, book.publisher], [s.year, book.year], [s.pages, book.pages ? `${book.pages} ${s.pagesUnit}` : ""],
     [s.language, languageName(book.language)], [s.isbn, book.isbn]
   ].filter(([, v]) => v);
   openModal(`
@@ -544,20 +546,36 @@ function openInfo(book, onShelf) {
       ${onShelf && book.read ? `<span class="read-badge">${s.read}</span>` : ""}
       <div class="row-btns">
         ${onShelf
-          ? `<button class="small-btn${book.read ? " done" : ""}" id="infoToggleRead">${book.read ? ICON.check + "<span>" + s.alreadyRead + "</span>" : ICON.book + "<span>" + s.markRead + "</span>"}</button>
-             <button class="small-btn" id="infoUpload">${ICON.upload}<span>${book.cover ? s.replaceCover : s.uploadCover}</span></button>`
+          ? `<button class="small-btn" id="infoUpload">${ICON.upload}<span>${book.cover ? s.replaceCover : s.uploadCover}</span></button>`
           : `<button class="primary" id="infoAdd" ${isOnShelf(book) ? "disabled" : ""}>${isOnShelf(book) ? s.added : s.add}</button>`}
       </div></div>
     </div>
     <h3>${s.summary}</h3>
     <p class="summary-text" id="infoSummary" data-book="${esc(book.id || book.title)}">${book.preparing && needsSummary(book) ? s.preparing : esc(book.summary || s.noSummary)}</p>
     <p class="muted source-line${book.summarySource ? "" : " hidden"}" id="infoSummarySource">${book.summarySource ? `${s.source}: ${esc(book.summarySource)}` : ""}</p>
-    <div class="detail-grid">${details.map(([k, v]) => `<div><small>${k}</small>${esc(v)}</div>`).join("")}</div>
-    ${onShelf ? notesHtml(book) : ""}
+    <div class="detail-grid">${details.map(([k, v]) => `<div><small>${k}</small><span>${esc(v)}</span></div>`).join("")}</div>
+    ${onShelf ? notesHtml(book) + `
+    <div class="info-actions" id="infoActions">
+      <button class="info-action-main" id="infoToggleRead">${ICON.book}<span>${book.read ? s.markUnread : s.markRead}</span></button>
+      <button class="info-action-del" id="infoDelete">${ICON.trash}<span>${s.del}</span></button>
+    </div>
+    <div class="info-confirm hidden" id="infoConfirm">
+      <span>${s.confirmDeleteBook}</span>
+      <div class="row-btns">
+        <button class="small-btn danger" id="infoDeleteYes">${s.yesDelete}</button>
+        <button class="small-btn" id="infoDeleteNo">${s.cancel}</button>
+      </div>
+    </div>` : ""}
   `);
   if (onShelf) {
     $("infoToggleRead").addEventListener("click", () => { book.read = !book.read; persist(); renderShelf(); openInfo(book, true); });
     $("infoUpload").addEventListener("click", () => { coverTargetId = book.id; $("coverFile").click(); });
+    $("infoDelete").addEventListener("click", () => { $("infoConfirm").classList.remove("hidden"); });
+    $("infoDeleteNo").addEventListener("click", () => { $("infoConfirm").classList.add("hidden"); });
+    $("infoDeleteYes").addEventListener("click", async () => {
+      state.books = state.books.filter((b) => b.id !== book.id);
+      await persist(); renderShelf(); closeModal();
+    });
     wireNotes(book);
   } else {
     const btn = $("infoAdd");
@@ -574,31 +592,59 @@ function notesHtml(book) {
   const s = t();
   const notes = (book.notes || []).map((n) => `
     <div class="note" data-note="${n.id}">
-      <div>${esc(n.text)}</div>
+      <div class="note-text">${esc(n.text)}</div>
       <div class="chips">
         ${n.page ? `<span class="chip">${s.page}: ${esc(n.page)}</span>` : ""}
         ${n.line ? `<span class="chip">${s.line}: ${esc(n.line)}</span>` : ""}
         <span class="chip">${new Date(n.createdAt).toLocaleDateString(state.lang === "id" ? "id-ID" : "en-US")}</span>
       </div>
-      <div class="row-btns">
+      <div class="row-btns note-btns">
         <button class="small-btn" data-note-edit="${n.id}">${s.edit}</button>
         <button class="small-btn danger" data-note-del="${n.id}">${s.del}</button>
       </div>
     </div>`).join("");
-  return `<h3>${s.personalNotes}</h3>${notes}
-    <textarea id="noteText" rows="3" placeholder="${s.notePlaceholder}"></textarea>
-    <div class="field-row">
-      <div><label>${s.page}</label><input class="field" id="notePage" type="text"></div>
-      <div><label>${s.line}</label><input class="field" id="noteLine" type="text"></div>
+  return `<section class="notes-section">
+    <div class="notes-head">
+      <h3>${ICON.quote}<span>${s.personalNotes}</span></h3>
+      <button class="small-btn add-note-btn" id="noteToggle">${ICON.plus}<span>${s.addNote}</span></button>
     </div>
-    <div class="row-btns"><button class="primary" id="noteSave">${s.saveNote}</button></div>`;
+    ${notes || `<p class="muted notes-empty">${s.emptyNotes}</p>`}
+    <div class="note-form hidden" id="noteForm">
+      <textarea id="noteText" rows="3" placeholder="${s.notePlaceholder}"></textarea>
+      <div class="field-row">
+        <div><label>${s.page}</label><input class="field" id="notePage" type="text"></div>
+        <div><label>${s.line}</label><input class="field" id="noteLine" type="text"></div>
+      </div>
+      <div class="row-btns">
+        <button class="primary" id="noteSave">${s.saveNote}</button>
+        <button class="small-btn" id="noteCancel">${s.cancel}</button>
+      </div>
+    </div>
+  </section>`;
 }
 function wireNotes(book) {
+  let editingId = null;
+  const form = $("noteForm");
+  const openForm = () => { form.classList.remove("hidden"); $("noteText").focus(); };
+  const closeForm = () => {
+    form.classList.add("hidden"); editingId = null;
+    $("noteText").value = ""; $("notePage").value = ""; $("noteLine").value = "";
+    $("noteSave").textContent = t().saveNote;
+  };
+  $("noteToggle").addEventListener("click", () => {
+    if (form.classList.contains("hidden")) { editingId = null; openForm(); } else closeForm();
+  });
+  $("noteCancel").addEventListener("click", closeForm);
   $("noteSave").addEventListener("click", async () => {
     const text = $("noteText").value.trim();
     if (!text) return;
     book.notes = book.notes || [];
-    book.notes.push({ id: uid(), text, page: $("notePage").value.trim(), line: $("noteLine").value.trim(), createdAt: new Date().toISOString() });
+    if (editingId) {
+      const n = book.notes.find((x) => x.id === editingId);
+      if (n) { n.text = text; n.page = $("notePage").value.trim(); n.line = $("noteLine").value.trim(); }
+    } else {
+      book.notes.push({ id: uid(), text, page: $("notePage").value.trim(), line: $("noteLine").value.trim(), createdAt: new Date().toISOString() });
+    }
     await persist(); renderShelf(); openInfo(book, true);
   });
   document.querySelectorAll("[data-note-del]").forEach((btn) => btn.addEventListener("click", async () => {
@@ -607,12 +653,11 @@ function wireNotes(book) {
   }));
   document.querySelectorAll("[data-note-edit]").forEach((btn) => btn.addEventListener("click", () => {
     const n = book.notes.find((x) => x.id === btn.dataset.noteEdit);
+    if (!n) return;
+    editingId = n.id;
     $("noteText").value = n.text; $("notePage").value = n.page || ""; $("noteLine").value = n.line || "";
     $("noteSave").textContent = t().save;
-    $("noteSave").onclick = async () => {
-      n.text = $("noteText").value.trim(); n.page = $("notePage").value.trim(); n.line = $("noteLine").value.trim();
-      await persist(); renderShelf(); openInfo(book, true);
-    };
+    openForm();
   }));
 }
 

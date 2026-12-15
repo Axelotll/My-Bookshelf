@@ -126,11 +126,36 @@ button.ghost:hover{background:var(--panel2)}
 .info-head .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .info-head img{width:132px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;background:var(--panel2)}
 .info-head .cover-ph{width:132px;height:198px;font-size:44px}
-.detail-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
-.detail-grid div{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:9px 12px;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
-.detail-grid small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
-.note{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px;margin:10px 0}
-.note .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+/* Detail flat persis Space: teks polos tanpa kotak/kartu, label kecil
+   muted uppercase di atas nilai, garis pembatas tipis di atas & bawah. */
+.detail-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px 24px;margin:18px 0 0;padding:18px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.detail-grid div{font-size:15px;line-height:1.45;overflow-wrap:anywhere;min-width:0}
+.detail-grid small{display:block;color:var(--muted);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px}
+.detail-grid span{color:var(--text)}
+/* Catatan pribadi persis Space: header ikon kutip + tombol pill outline
+   "+ Tambah catatan", catatan flat dengan garis pembatas, form muncul
+   hanya saat menambah/mengubah. */
+.notes-section{margin-top:20px}
+.notes-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.notes-head h3{display:flex;align-items:center;gap:9px;margin:0;font-size:19px}
+.notes-head h3 svg{color:var(--muted);flex:none}
+.add-note-btn{padding:9px 16px}
+.notes-empty{line-height:1.6;margin:12px 0 0;max-width:62ch}
+.note{padding:16px 0;border-bottom:1px solid var(--border)}
+.note-text{line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.note .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.note-btns{margin-top:12px}
+.note-form{margin-top:16px}
+.note-form textarea{resize:vertical;line-height:1.55}
+/* Aksi bawah info persis Space: tombol lebar outline tandai baca/belum
+   + tombol outline Hapus merah. */
+.info-actions{display:flex;gap:10px;margin-top:22px}
+.info-actions button{display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:14px;padding:15px 20px;font-weight:600;font-size:15px;background:transparent;color:var(--text);border:1px solid color-mix(in srgb,var(--text) 38%,transparent);transition:background .2s}
+.info-actions button:hover{background:var(--panel2)}
+.info-action-main{flex:1;min-width:0}
+.info-action-del{flex:none;color:var(--danger)!important;border-color:color-mix(in srgb,var(--danger) 55%,transparent)!important}
+.info-confirm{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+.info-confirm>span{color:var(--muted)}
 .chip{background:var(--chip);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
 textarea,input[type="text"].field{width:100%;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-family:inherit;font-size:15px}
 .field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
