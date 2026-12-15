@@ -46,5 +46,5 @@
     "release": "electron-builder --win --publish always",
     "start": "electron ."
   },
-  "version": "1.0.2"
+  "version": "1.0.3"
 }

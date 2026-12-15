@@ -89,9 +89,14 @@ button.ghost:hover{background:var(--panel2)}
 .card img.cover{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;background:var(--panel2)}
 .card .cover-ph{width:100%;aspect-ratio:2/3;height:auto;border:none;border-radius:0;font-size:52px}
 .card .cover-ph small{font-size:30px}
-.info-pill{position:absolute;top:10px;right:10px;background:rgba(10,16,30,.72);color:#fff;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s}
-.card:hover .info-pill{opacity:1;transform:none}
-.prep-pill{position:absolute;top:10px;left:10px;background:rgba(10,16,30,.72);color:#fff;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700}
+/* Overlay cover persis Space saat hover: pill sudah dibaca terang di
+   kiri-atas (hanya buku yang sudah dibaca) + pill lihat info gelap di
+   kanan-bawah. Tanpa hover keduanya tersembunyi. */
+.info-pill{position:absolute;bottom:10px;right:10px;z-index:2;background:rgba(10,16,30,.72);color:#fff;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;opacity:0;transform:translateY(4px);transition:opacity .25s,transform .25s;pointer-events:none}
+.read-pill{position:absolute;top:10px;left:10px;z-index:2;display:inline-flex;align-items:center;gap:5px;background:var(--accent);color:var(--accent-text);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s;pointer-events:none}
+.read-pill svg{width:14px;height:14px;flex:none}
+.card:hover .info-pill,.card:focus-within .info-pill,.card:hover .read-pill,.card:focus-within .read-pill{opacity:1;transform:none}
+.prep-pill{position:absolute;top:10px;left:10px;z-index:2;background:rgba(10,16,30,.72);color:#fff;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700}
 .card-body{padding:14px}
 .card-body b{display:block;font-size:16px;line-height:1.3}
 .card-body span{display:block;color:var(--muted);font-size:13px;margin-top:3px}

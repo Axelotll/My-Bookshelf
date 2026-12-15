@@ -457,7 +457,8 @@ function renderShelf() {
     const confirming = confirmDeleteId === b.id;
     return `<article class="card" data-id="${b.id}">
       <div class="cover-wrap">${coverHtml(b, "cover")}
-        ${b.preparing ? `<span class="prep-pill">${s.preparing}</span>` : ""}
+        ${b.read ? `<span class="read-pill">${ICON.check}<span>${s.read}</span></span>` : ""}
+        ${b.preparing ? `<span class="prep-pill"${b.read ? ' style="top:44px"' : ""}>${s.preparing}</span>` : ""}
         <span class="info-pill">${ICON.info}<span>${s.viewInfo}</span></span></div>
       <div class="card-body"><b>${esc(b.title)}</b><span>${esc(b.author)}</span><span>${esc(meta)}</span>
         ${b.notes?.length ? `<span>❝ ${b.notes.length} ${s.notes}</span>` : ""}
