@@ -3,14 +3,25 @@
   --border:#e7dfd2; --accent:#2f3b52; --accent-text:#ffffff; --danger:#c0534a; --chip:#efe9dd;
   --shadow:0 6px 24px rgba(60,50,30,.10); --shadow-hover:0 18px 40px rgba(60,50,30,.18);
   --switch-track:#f3eee6; --switch-knob:#23201c; --switch-on:#ffffff; --switch-off:#23201c;
+  --scroll-thumb:#c9bda9; --scroll-thumb-hover:#ab9a7f;
 }
 html[data-theme="dark"]{
   --bg:#0e1626; --panel:#16233c; --panel2:#1b2c49; --text:#e8eef8; --muted:#9db0cc;
   --border:#26395c; --accent:#d7e5fb; --accent-text:#14233d; --danger:#e08a80; --chip:#1e3050;
   --shadow:0 6px 24px rgba(0,0,0,.35); --shadow-hover:0 18px 44px rgba(0,0,0,.5);
   --switch-track:#1b2c49; --switch-knob:#ffffff; --switch-on:#000000; --switch-off:#ffffff;
+  --scroll-thumb:#3d5578; --scroll-thumb-hover:#55739f;
 }
-*{box-sizing:border-box}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
+/* Scrollbar kustom persis Space: pill tipis melayang menyatu tema,
+   track transparan, tanpa tombol panah, hover sedikit lebih tebal/gelap.
+   Berlaku semua area scroll: halaman, kolom hasil pencarian, info buku. */
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border-radius:999px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:var(--scroll-thumb-hover);border-width:2px}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+::-webkit-scrollbar-corner{background:transparent}
 body{margin:0;font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);transition:background .3s,color .3s}
 button{font-family:inherit;cursor:pointer;white-space:nowrap;word-break:keep-all}
 .hidden{display:none!important}
@@ -98,15 +109,18 @@ button.ghost:hover{background:var(--panel2)}
 }
 .empty{padding:34px 0;text-align:center}
 .backdrop{position:fixed;inset:0;background:rgba(5,10,20,.55);display:flex;align-items:flex-end;justify-content:center;z-index:50}
-.modal{background:var(--bg);color:var(--text);width:min(760px,100%);max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:26px;position:relative}
+.modal{background:var(--bg);color:var(--text);width:min(680px,100%);max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:24px;position:relative}
 @media(min-width:720px){.backdrop{align-items:center}.modal{border-radius:22px}}
 .modal-close{position:absolute;top:14px;right:14px;border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:999px;width:36px;height:36px}
-.info-head{display:flex;gap:20px;flex-wrap:wrap}
-.info-head img{width:150px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;background:var(--panel2)}
-.info-head .cover-ph{width:150px;height:225px;font-size:44px}
-.detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:18px 0}
-.detail-grid div{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
-.detail-grid small{display:block;color:var(--muted)}
+.info-head{display:flex;gap:18px;flex-wrap:wrap}.info-head>div{min-width:0;flex:1}
+.summary-text{line-height:1.65;margin:6px 0 4px;max-width:62ch}
+.source-line{font-size:13px;margin:2px 0 0}
+.info-head .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.info-head img{width:132px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;background:var(--panel2)}
+.info-head .cover-ph{width:132px;height:198px;font-size:44px}
+.detail-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.detail-grid div{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:9px 12px;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.detail-grid small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
 .note{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px;margin:10px 0}
 .note .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .chip{background:var(--chip);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
@@ -115,6 +129,7 @@ textarea,input[type="text"].field{width:100%;padding:12px;border-radius:12px;bor
 .field-row label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
 .row-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .small-btn{border:1px solid var(--border);background:transparent;color:var(--text);border-radius:999px;padding:7px 14px;font-weight:600}
+.small-btn.done{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
 .small-btn.danger{color:var(--danger)}
 @media(max-width:760px){
   .results{grid-template-columns:1fr}
@@ -125,3 +140,5 @@ textarea,input[type="text"].field{width:100%;padding:12px;border-radius:12px;bor
 @media(prefers-reduced-motion:reduce){
   *{transition:none!important}
 }
+
+@media(max-width:560px){.detail-grid{grid-template-columns:repeat(2,1fr)}.modal{padding:20px}}

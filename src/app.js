@@ -6,7 +6,7 @@ const STR = {
     placeholder: "mis. Laut Bercerita, atau Tere Liye", search: "Cari", searching: "Mencari…",
     byTitle: "Berdasarkan judul", byAuthor: "Berdasarkan penulis",
     add: "+ Masuk wishlist", added: "Sudah di rak ✓", manual: "+ Tambah manual",
-    shelf: "Rak buku", all: "Semua", read: "Sudah dibaca", markRead: "Tandai baca", alreadyRead: "✓ Sudah baca",
+    shelf: "Rak buku", all: "Semua", read: "Sudah dibaca", markRead: "Tandai baca", alreadyRead: "Sudah baca",
     del: "Hapus", yesDelete: "Ya, hapus", cancel: "Batal", viewInfo: "Lihat info",
     preparing: "Menyiapkan…", notes: "catatan pribadi", empty: "Rakmu masih kosong. Cari buku pertamamu di atas ya.",
     emptyRead: "Belum ada buku yang ditandai sudah dibaca.",
@@ -29,7 +29,7 @@ const STR = {
     placeholder: "e.g. The Great Gatsby, or Tere Liye", search: "Search", searching: "Searching…",
     byTitle: "By title", byAuthor: "By author",
     add: "+ Add to wishlist", added: "On your shelf ✓", manual: "+ Add manually",
-    shelf: "Bookshelf", all: "All", read: "Already read", markRead: "Mark read", alreadyRead: "✓ Already read",
+    shelf: "Bookshelf", all: "All", read: "Already read", markRead: "Mark read", alreadyRead: "Already read",
     del: "Delete", yesDelete: "Yes, remove", cancel: "Cancel", viewInfo: "View info",
     preparing: "Preparing…", notes: "personal notes", empty: "Your shelf is still empty. Search for your first book above.",
     emptyRead: "No books marked as already read yet.",
@@ -57,7 +57,8 @@ const ICON = {
   trash: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>',
   upload: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>',
   download: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg>',
-  info: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.5" fill="currentColor"/></svg>'
+  info: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.5" fill="currentColor"/></svg>',
+  check: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'
 };
 
 let state = { books: [], lang: "id", theme: "dark" };
@@ -146,7 +147,7 @@ function withTimeout(promise, ms) {
 }
 async function searchOpenLibrary(kind, query) {
   const param = kind === "title" ? "title" : "author";
-  const url = `https://openlibrary.org/search.json?${param}=${encodeURIComponent(query)}&limit=12&fields=key,title,author_name,first_publish_year,number_of_pages_median,publisher,language,isbn,cover_i,subject`;
+  const url = `https://openlibrary.org/search.json?${param}=${encodeURIComponent(query)}&limit=12&fields=key,title,author_name,first_publish_year,number_of_pages_median,publisher,language,isbn,cover_i,subject,edition_key`;
   const res = await withTimeout(fetch(url), 12000);
   const data = await res.json();
   return (data.docs || []).map((d) => ({
@@ -159,7 +160,8 @@ async function searchOpenLibrary(kind, query) {
     language: (d.language || [])[0] || "",
     isbn: (d.isbn || [])[0] || "",
     cover: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : "",
-    subjects: (d.subject || []).slice(0, 6)
+    subjects: (d.subject || []).slice(0, 6),
+    editionKey: (d.edition_key || [])[0] || ""
   }));
 }
 async function coverFallback(book, siblings) {
@@ -250,32 +252,195 @@ async function addBook(found) {
   const book = {
     id: uid(), key: found.key || "", title: found.title, author: found.author || "",
     year: found.year || null, pages: found.pages || null, publisher: found.publisher || "",
-    language: found.language || "", isbn: found.isbn || "", cover: found.cover || "",
-    coverUploaded: false, summary: "", summarySource: "", subjects: found.subjects || [],
-    read: false, addedAt: new Date().toISOString(), note: "", notes: [], preparing: true
+    language: found.language || "", isbn: found.isbn || "", cover: found.cover || "", editionKey: found.editionKey || "",
+    coverUploaded: false, summary: found.summary || "", summarySource: found.summarySource || "", summaryFallback: !!found.summaryFallback, subjects: found.subjects || [],
+    read: false, addedAt: new Date().toISOString(), note: "", notes: [], preparing: !found.summary || !!found.summaryFallback
   };
   state.books.unshift(book);
   await persist();
   renderShelf(); renderResults();
   prepareBook(book); // latar belakang, tidak menahan UI
 }
-async function prepareBook(book) {
+/* ---------- penjelasan sekilas: rantai sumber katalog ----------
+   Urutan: deskripsi work Open Library -> deskripsi edisi (edition_key / ISBN)
+   -> edisi-edisi lain work yang sama -> Google Books (ISBN, lalu judul+penulis,
+   utamakan bahasa aktif) -> work lain judul+penulis sama -> subjek (terakhir).
+   Teks selalu dari katalog, tidak pernah dikarang. */
+function cleanSummary(raw) {
+  if (!raw) return "";
+  let text = String(raw);
   try {
-    if (!book.cover) book.cover = await coverFallback(book, []);
-    if (!book.summary && book.key) {
-      const res = await withTimeout(fetch(`https://openlibrary.org${book.key}.json`), 10000);
-      const data = await res.json();
-      const desc = typeof data.description === "string" ? data.description : data.description?.value;
-      if (desc) { book.summary = desc; book.summarySource = "Open Library"; }
+    const doc = new DOMParser().parseFromString(text, "text/html");
+    text = doc.body ? doc.body.textContent : text;
+  } catch (e) { text = text.replace(/<[^>]*>/g, " "); }
+  text = text
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")          // tautan markdown -> teksnya
+    .replace(/https?:\/\/\S+/g, "")                    // URL telanjang
+    .replace(/^\s*(source|sumber)\s*:.*$/gim, "")      // baris atribusi katalog
+    .replace(/\s+/g, " ").trim();
+  if (text.length > 700) {
+    const cut = text.slice(0, 700);
+    const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
+    text = (end > 300 ? cut.slice(0, end + 1) : cut.slice(0, cut.lastIndexOf(" "))) + " …";
+  }
+  return text;
+}
+async function fetchJson(url, ms) {
+  const res = await withTimeout(fetch(url), ms || 10000);
+  if (!res.ok) throw new Error("http " + res.status);
+  return res.json();
+}
+function olDesc(data) {
+  if (!data) return "";
+  const d = typeof data.description === "string" ? data.description : data.description?.value;
+  return cleanSummary(d);
+}
+async function summaryFromOpenLibrary(book) {
+  // 1) deskripsi work
+  if (book.key) {
+    try {
+      const text = olDesc(await fetchJson(`https://openlibrary.org${book.key}.json`));
+      if (text) return { text, source: "Open Library" };
+    } catch (e) { /* lanjut */ }
+  }
+  // 2) deskripsi edisi: edition_key hasil pencarian, atau lewat ISBN
+  const editionUrls = [];
+  if (book.editionKey) editionUrls.push(`https://openlibrary.org/books/${book.editionKey}.json`);
+  if (book.isbn) editionUrls.push(`https://openlibrary.org/isbn/${encodeURIComponent(normIsbn(book.isbn))}.json`);
+  for (const url of editionUrls) {
+    try {
+      const data = await fetchJson(url);
+      if (!book.key && data.works?.[0]?.key) book.key = data.works[0].key;
+      const text = olDesc(data);
+      if (text) return { text, source: "Open Library" };
+    } catch (e) { /* lanjut */ }
+  }
+  // work baru ketemu dari edisi di atas: coba deskripsinya
+  if (book.key) {
+    try {
+      const text = olDesc(await fetchJson(`https://openlibrary.org${book.key}.json`));
+      if (text) return { text, source: "Open Library" };
+    } catch (e) { /* lanjut */ }
+    // 3) edisi-edisi lain dari work yang sama
+    try {
+      const data = await fetchJson(`https://openlibrary.org${book.key}/editions.json?limit=10`);
+      for (const ed of data.entries || []) {
+        const text = olDesc(ed);
+        if (text) return { text, source: "Open Library" };
+      }
+    } catch (e) { /* lanjut */ }
+  }
+  return null;
+}
+function normTitle(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim(); }
+async function googleBooksQuery(q, langRestrict) {
+  let url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=8&printType=books`;
+  if (langRestrict) url += `&langRestrict=${langRestrict}`;
+  const data = await fetchJson(url, 8000);
+  return (data.items || []).map((it) => it.volumeInfo || {}).filter((v) => v.description);
+}
+async function summaryFromGoogleBooks(book) {
+  const wantLang = state.lang === "id" ? "id" : "en";
+  const queries = [];
+  if (book.isbn) queries.push({ q: "isbn:" + normIsbn(book.isbn), lang: "" });
+  const titleQ = `intitle:"${book.title}"` + (book.author ? ` inauthor:"${book.author.split(",")[0].trim()}"` : "");
+  if (state.lang === "id") queries.push({ q: titleQ, lang: "id" }); // utamakan sumber Indonesia
+  queries.push({ q: titleQ, lang: "" });
+  const bookTitle = normTitle(book.title);
+  for (const { q, lang } of queries) {
+    try {
+      const items = await googleBooksQuery(q, lang);
+      if (!items.length) continue;
+      const scored = items.map((v) => {
+        const vt = normTitle(v.title);
+        let score = 0;
+        if (vt === bookTitle) score += 4;
+        else if (vt && (bookTitle.includes(vt) || vt.includes(bookTitle))) score += 2;
+        if (v.language === wantLang) score += 2;
+        if ((v.industryIdentifiers || []).some((x) => normIsbn(x.identifier) === normIsbn(book.isbn) && book.isbn)) score += 4;
+        return { v, score };
+      }).sort((a, b) => b.score - a.score);
+      const best = scored[0];
+      // hasil judul+penulis harus cukup mirip; hasil ISBN selalu diterima
+      if (q.startsWith("isbn:") || best.score >= 2) {
+        const text = cleanSummary(best.v.description);
+        if (text) return { text, source: "Google Books" };
+      }
+    } catch (e) { /* 429/gagal: lanjut sumber berikutnya */ }
+  }
+  return null;
+}
+async function summaryFromOtherWorks(book) {
+  // work lain dengan judul sama + penulis sama (edisi/terjemahan lain)
+  try {
+    const results = await searchOpenLibrary("title", book.title);
+    const surname = (book.author || "").split(",")[0].trim().split(" ").pop().toLowerCase();
+    const seen = new Set([book.key]);
+    let tried = 0;
+    for (const r of results) {
+      if (!r.key || seen.has(r.key) || tried >= 3) continue;
+      if (normTitle(r.title) !== normTitle(book.title)) continue;
+      if (surname && !(r.author || "").toLowerCase().includes(surname)) continue;
+      seen.add(r.key); tried++;
+      try {
+        const text = olDesc(await fetchJson(`https://openlibrary.org${r.key}.json`));
+        if (text) return { text, source: "Open Library" };
+      } catch (e) { /* lanjut */ }
     }
-    if (!book.summary && book.subjects?.length) {
-      book.summary = (state.lang === "id" ? "Buku ini membahas: " : "This book covers: ") + book.subjects.join(", ") + ".";
-      book.summarySource = "Open Library";
-    }
-  } catch (e) { /* tetap tersimpan, bisa dicoba lagi dari info */ }
-  book.preparing = false;
-  await persist();
-  renderShelf();
+  } catch (e) { /* abaikan */ }
+  return null;
+}
+async function fetchSummary(book) {
+  return (await summaryFromOpenLibrary(book)) ||
+         (await summaryFromGoogleBooks(book)) ||
+         (await summaryFromOtherWorks(book));
+}
+function isFallbackSummary(book) {
+  return !!book.summaryFallback ||
+    /^(Buku ini membahas:|This book covers:)/.test(book.summary || "");
+}
+function needsSummary(book) { return !book.summary || isFallbackSummary(book); }
+const summaryInFlight = new Map();
+const summaryLastTry = new Map();
+async function prepareBook(book, force) {
+  const flightKey = book.id || (book.key + "|" + book.title);
+  if (summaryInFlight.has(flightKey)) return summaryInFlight.get(flightKey);
+  if (!force && Date.now() - (summaryLastTry.get(flightKey) || 0) < 20000) return;
+  summaryLastTry.set(flightKey, Date.now());
+  const job = (async () => {
+    try {
+      const [, found] = await Promise.all([
+        (async () => { if (!book.cover) book.cover = await coverFallback(book, []); })(),
+        needsSummary(book) ? fetchSummary(book) : Promise.resolve(null)
+      ]);
+      if (found) {
+        book.summary = found.text;
+        book.summarySource = found.source;
+        book.summaryFallback = false;
+      } else if (!book.summary && book.subjects?.length) {
+        // jalan terakhir saja, ditandai fallback supaya bisa diganti hasil nyata nanti
+        book.summary = (state.lang === "id" ? "Buku ini membahas: " : "This book covers: ") + book.subjects.slice(0, 6).join(", ") + ".";
+        book.summarySource = "Open Library";
+        book.summaryFallback = true;
+      }
+    } catch (e) { /* tetap tersimpan, dicoba lagi saat info dibuka */ }
+    book.preparing = false;
+    if (book.id && state.books.some((b) => b.id === book.id)) await persist();
+    renderShelf();
+    updateInfoSummary(book);
+  })();
+  summaryInFlight.set(flightKey, job);
+  try { await job; } finally { summaryInFlight.delete(flightKey); }
+}
+function updateInfoSummary(book) {
+  const el = $("infoSummary");
+  if (!el || el.dataset.book !== (book.id || book.title)) return;
+  el.textContent = book.summary || t().noSummary;
+  const src = $("infoSummarySource");
+  if (src) {
+    src.textContent = book.summarySource ? `${t().source}: ${book.summarySource}` : "";
+    src.classList.toggle("hidden", !book.summarySource);
+  }
 }
 function renderShelf() {
   const s = t();
@@ -296,11 +461,10 @@ function renderShelf() {
         <span class="info-pill">${ICON.info}<span>${s.viewInfo}</span></span></div>
       <div class="card-body"><b>${esc(b.title)}</b><span>${esc(b.author)}</span><span>${esc(meta)}</span>
         ${b.notes?.length ? `<span>❝ ${b.notes.length} ${s.notes}</span>` : ""}
-        ${b.read ? `<span class="read-badge">${s.read}</span>` : ""}
         ${!b.cover ? `<div class="row-btns"><button class="small-btn" data-upload="${b.id}">${ICON.upload}<span>${s.uploadCover}</span></button></div>` : ""}
         ${confirming
           ? `<div class="confirm-row"><button class="yes" data-del-yes="${b.id}">${s.yesDelete}</button><button data-del-no="1">${s.cancel}</button></div>`
-          : `<div class="card-actions"><button class="${b.read ? "done" : ""}" data-toggle-read="${b.id}">${b.read ? s.alreadyRead : ICON.book + "<span>" + s.markRead + "</span>"}</button><button class="del" data-del="${b.id}" aria-label="${s.del}">${ICON.trash}</button></div>`}
+          : `<div class="card-actions"><button class="${b.read ? "done" : ""}" data-toggle-read="${b.id}">${b.read ? ICON.check + "<span>" + s.alreadyRead + "</span>" : ICON.book + "<span>" + s.markRead + "</span>"}</button><button class="del" data-del="${b.id}" aria-label="${s.del}">${ICON.trash}</button></div>`}
       </div></article>`;
   }).join("");
   document.querySelectorAll(".card").forEach((el) => {
@@ -357,27 +521,36 @@ function closeModal() { $("modalBackdrop").classList.add("hidden"); }
 $("modalClose").addEventListener("click", closeModal);
 $("modalBackdrop").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeModal(); });
 
+function languageName(code) {
+  const names = {
+    id: { eng: "Inggris", ind: "Indonesia", spa: "Spanyol", fra: "Prancis", deu: "Jerman", nld: "Belanda", jpn: "Jepang", ara: "Arab", zho: "Mandarin", kor: "Korea", por: "Portugis", ita: "Italia", rus: "Rusia", lat: "Latin" },
+    en: { eng: "English", ind: "Indonesian", spa: "Spanish", fra: "French", deu: "German", nld: "Dutch", jpn: "Japanese", ara: "Arabic", zho: "Chinese", kor: "Korean", por: "Portuguese", ita: "Italian", rus: "Russian", lat: "Latin" }
+  };
+  const c = String(code || "").toLowerCase();
+  return names[state.lang][c] || code || "";
+}
 function openInfo(book, onShelf) {
   const s = t();
   const details = [
     [s.publisher, book.publisher], [s.year, book.year], [s.pages, book.pages],
-    [s.language, book.language], [s.isbn, book.isbn]
+    [s.language, languageName(book.language)], [s.isbn, book.isbn]
   ].filter(([, v]) => v);
   openModal(`
     <div class="info-head">${coverHtml(book)}
       <div><h2 style="margin:4px 0">${esc(book.title)}</h2>
       <p class="muted" style="margin:2px 0">${esc(book.author)}</p>
+      ${book.subjects?.length ? `<div class="chips">${book.subjects.slice(0, 6).map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div>` : ""}
       ${onShelf && book.read ? `<span class="read-badge">${s.read}</span>` : ""}
       <div class="row-btns">
         ${onShelf
-          ? `<button class="small-btn" id="infoToggleRead">${book.read ? s.alreadyRead : ICON.book + "<span>" + s.markRead + "</span>"}</button>
+          ? `<button class="small-btn${book.read ? " done" : ""}" id="infoToggleRead">${book.read ? ICON.check + "<span>" + s.alreadyRead + "</span>" : ICON.book + "<span>" + s.markRead + "</span>"}</button>
              <button class="small-btn" id="infoUpload">${ICON.upload}<span>${book.cover ? s.replaceCover : s.uploadCover}</span></button>`
           : `<button class="primary" id="infoAdd" ${isOnShelf(book) ? "disabled" : ""}>${isOnShelf(book) ? s.added : s.add}</button>`}
       </div></div>
     </div>
     <h3>${s.summary}</h3>
-    <p>${book.preparing ? s.preparing : esc(book.summary || s.noSummary)}</p>
-    ${book.summarySource ? `<p class="muted">${s.source}: ${esc(book.summarySource)}</p>` : ""}
+    <p class="summary-text" id="infoSummary" data-book="${esc(book.id || book.title)}">${book.preparing && needsSummary(book) ? s.preparing : esc(book.summary || s.noSummary)}</p>
+    <p class="muted source-line${book.summarySource ? "" : " hidden"}" id="infoSummarySource">${book.summarySource ? `${s.source}: ${esc(book.summarySource)}` : ""}</p>
     <div class="detail-grid">${details.map(([k, v]) => `<div><small>${k}</small>${esc(v)}</div>`).join("")}</div>
     ${onShelf ? notesHtml(book) : ""}
   `);
@@ -388,11 +561,12 @@ function openInfo(book, onShelf) {
   } else {
     const btn = $("infoAdd");
     if (btn) btn.addEventListener("click", async () => { await addBook(book); closeModal(); });
-    if (!book.summary && book.key) {
-      prepareBook(Object.assign(book, { preparing: true })).then(() => {
-        if (!$("modalBackdrop").classList.contains("hidden")) openInfo(book, false);
-      });
-    }
+  }
+  if (needsSummary(book)) {
+    book.preparing = true;
+    const el = $("infoSummary");
+    if (el && !book.summary) el.textContent = s.preparing;
+    prepareBook(book); // latar belakang; hasil mengisi #infoSummary + cache lokal
   }
 }
 function notesHtml(book) {

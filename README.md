@@ -25,13 +25,13 @@ Sederhana, hangat, dan dibuat untuk menemani kebiasaan membacamu. ☕
 
 1. Buka halaman **[Releases](../../releases)** di repo ini.
 2. Unduh installer terbaru: `My-Bookshelf-Setup-x.y.z.exe`.
-3. Jalankan installer-nya dan ikuti langkahnya. Selesai! 🎉
+3. Jalankan installer-nya — sekali klik, langsung terpasang dan aplikasinya terbuka. Selesai! 🎉
 
 > Catatan kecil: karena aplikasi ini belum ditandatangani sertifikat berbayar, Windows SmartScreen mungkin menampilkan peringatan "Windows protected your PC". Klik **More info → Run anyway** untuk melanjutkan. Itu normal untuk aplikasi indie seperti ini.
 
 ## 🔄 Auto-update
 
-Kamu tidak perlu repot cek versi baru. Setiap aplikasi dibuka, My Bookshelf akan mengecek halaman Release repo ini. Kalau ada versi lebih baru, update-nya diunduh otomatis di latar belakang, lalu kamu ditawari restart untuk memasangnya. Sekali install, seterusnya beres sendiri. ✨
+Kamu tidak perlu repot cek versi baru. Setiap aplikasi dibuka, My Bookshelf akan mengecek halaman Release repo ini. Kalau ada versi lebih baru, update-nya diunduh otomatis di latar belakang, lalu kamu ditawari restart untuk memasangnya — tanpa wizard instalasi lagi, update terpasang senyap di latar belakang. Sekali install, seterusnya beres sendiri. ✨
 
 ## 🗂️ Datamu, milikmu
 
@@ -72,4 +72,4 @@ Punya ide fitur, menemukan bug, atau sekadar mau bilang halo? Buka [Issue](../..
 
 **My Bookshelf** is a friendly Windows desktop app for your book wishlist and reading life. Search by title or author (two independently scrollable result columns), see covers fetched automatically from Open Library / Google Books, click any panel for a summary and details, mark books as read, and save personal quote notes with separate page & line fields. It has a soft broken-white light theme, a calming navy dark theme, an ID/EN language switch, rotating themed quotes, and full JSON export/import (additive merge — existing books are never touched). Data stays local; no accounts, no telemetry.
 
-**Install:** download `My-Bookshelf-Setup-x.y.z.exe` from [Releases](../../releases) and run it (SmartScreen may warn because the app is unsigned — *More info → Run anyway*). **Auto-update:** the app checks this repo's Releases on launch, downloads new versions in the background, and offers a restart to install. **Release a new version:** bump `version` in `package.json`, push a `v*` tag (or run the workflow manually), and GitHub Actions builds and publishes the Windows installer. MIT licensed — feedback and PRs welcome!
+**Install:** download `My-Bookshelf-Setup-x.y.z.exe` from [Releases](../../releases) and run it — one click, it installs and opens (SmartScreen may warn because the app is unsigned — *More info → Run anyway*). **Auto-update:** the app checks this repo's Releases on launch, downloads new versions in the background, and offers a restart to install them silently (no installer wizard). **Release a new version:** bump `version` in `package.json`, push a `v*` tag (or run the workflow manually), and GitHub Actions builds and publishes the Windows installer. MIT licensed — feedback and PRs welcome!

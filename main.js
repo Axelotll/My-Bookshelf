@@ -45,7 +45,7 @@ function setupAutoUpdate() {
       defaultId: 0,
       cancelId: 1
     }).then(({ response }) => {
-      if (response === 0) autoUpdater.quitAndInstall();
+      if (response === 0) autoUpdater.quitAndInstall(true, true); // senyap, tanpa wizard, buka lagi setelahnya
     });
   });
   autoUpdater.on('error', () => { /* diam saja, coba lagi saat launch berikutnya */ });
